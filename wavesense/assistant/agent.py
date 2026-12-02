@@ -91,7 +91,18 @@ class LlamaCppBackend:
         kw = {}
         if schema is not None and self.grammar:
             kw["response_format"] = {"type": "json_object", "schema": schema}
-        r = self.llm.create_chat_completion(messages=messages, temperature=0.0, max_tokens=max_tokens, **kw)
+        try:
+            r = self.llm.create_chat_completion(messages=messages, temperature=0.0, max_tokens=max_tokens, **kw)
+        except Exception:
+            # some chat templates (Gemma) reject a system role: fold it into the first user turn and retry
+            if not messages or messages[0].get("role") != "system":
+                raise
+            sys_txt, rest = messages[0]["content"], [dict(m) for m in messages[1:]]
+            first = next((m for m in rest if m["role"] == "user"), None)
+            if first is None:
+                raise
+            first["content"] = sys_txt + "\n\n" + first["content"]
+            r = self.llm.create_chat_completion(messages=rest, temperature=0.0, max_tokens=max_tokens, **kw)
         return r["choices"][0]["message"]["content"] or ""
 
 
