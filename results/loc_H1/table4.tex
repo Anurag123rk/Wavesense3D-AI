@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccc}
+\hline
+Model & Med. 3D & 95\% CI & P90 & $Z$ & Train (s) & Infer (ms) \\
+\hline
+LSTM & 0.80 & $\pm$0.15 & 1.55 & 0.09 & 23 & 2.0 \\
+GRU & 0.76 & $\pm$0.16 & 1.48 & 0.11 & 6.5 & 5.7 \\
+1D-CNN & 0.76 & $\pm$0.18 & 1.27 & 0.14 & 2.0 & 0.3 \\
+MLP & 1.05 & $\pm$0.13 & 1.63 & 0.25 & 0.2 & 0.2 \\
+Random forest & 0.73 & $\pm$0.22 & 1.32 & 0.08 & 0.3 & 58.7 \\
+k-NN (k=5) & 0.89 & $\pm$0.25 & 1.51 & 0.16 & 0.0 & 0.8 \\
+Centre baseline & 0.92 & $\pm$0.20 & 1.30 & 0.10 & -- & $<$0.1 \\
+LSTM X/Y + constant Z & 0.78 & $\pm$0.17 & 1.54 & 0.10 & -- & $<$0.1 \\
+\hline
+\end{tabular}
