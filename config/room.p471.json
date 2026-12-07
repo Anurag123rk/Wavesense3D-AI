@@ -1,0 +1,52 @@
+{
+  "room": {
+    "name": "P471 test area",
+    "width": 4.0,
+    "depth": 4.0,
+    "height": 2.8
+  },
+  "router": {
+    "x": 0.3,
+    "y": 3.7,
+    "z": 1.5
+  },
+  "nodes": [
+    {
+      "id": 2,
+      "name": "NODE-2",
+      "x": 0.3,
+      "y": 0.3,
+      "z": 1.0
+    },
+    {
+      "id": 3,
+      "name": "NODE-3",
+      "x": 3.7,
+      "y": 3.7,
+      "z": 1.0
+    }
+  ],
+  "zones": {
+    "rows": 2,
+    "cols": 2
+  },
+  "window_s": 1.0,
+  "model": "auto",
+  "room_glb": null,
+  "autotrain": {
+    "enabled": true,
+    "epochs": 60,
+    "mix_synthetic": true
+  },
+  "max_people": 3,
+  "assistant": {
+    "backend": "auto",
+    "model_path": "models/llm/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen2.5:3b",
+    "threads": null,
+    "grammar": true,
+    "write": false,
+    "retention_days": 30
+  }
+}
