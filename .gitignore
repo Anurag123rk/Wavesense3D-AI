@@ -20,3 +20,6 @@ MY_WAVESENSE_SETUP.txt
 models/llm
 *.gguf
 data/history.sqlite*
+
+# trained live position models (per room)
+models/loc-*.pkl

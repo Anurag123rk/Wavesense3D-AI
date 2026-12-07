@@ -70,14 +70,6 @@
         <div class="bars" id="actBars"></div>
         <canvas class="spark" id="motionSpark" height="48"></canvas>
       </div>
-      <div class="card vitals">
-        <div class="card-h"><span>VITALS</span><span class="spacer"></span><span class="muted">still subject · &lt;3 m</span></div>
-        <div class="vit-row">
-          <div class="vit"><small>BREATHING</small><b id="vBreath">—</b><em>bpm</em></div>
-          <div class="vit"><small>HEART <span class="tag">EXP</span></small><b id="vHeart">—</b><em>bpm</em></div>
-        </div>
-        <canvas class="spark" id="breathWave" height="44"></canvas>
-      </div>
       <div class="card">
         <div class="card-h"><span>ZONE PROBABILITY</span></div>
         <div class="zone-grid" id="zoneGrid"></div>
@@ -134,8 +126,8 @@
   <div class="card ask-card">
     <div class="card-h"><span>ASK ABOUT THIS ROOM</span><span class="spacer"></span>
       <span class="pill" id="askBackend">assistant: …</span></div>
-    <p class="muted">Ask in plain English about what the sensors recorded: occupancy, people counts, movement, zones,
-      breathing and board health. The language model only works out which query to run and for which time range; the answer
+    <p class="muted">Ask in plain English about what the sensors recorded: occupancy, people counts, movement, zones
+      and board health. The language model only works out which query to run and for which time range; the answer
       itself is computed from the sensing log, so every number in it comes from the data.</p>
     <div class="ask-log" id="askLog"></div>
     <div class="ask-chips" id="askChips"></div>
@@ -218,6 +210,18 @@
       <div class="progress big"><i id="trProg"></i></div>
       <div class="metrics" id="trMetrics"></div>
       <pre class="console" id="trLog"></pre>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>POSITION MODEL</span><span class="spacer"></span><span class="pill" id="locStatus">—</span></div>
+      <p class="muted">Trains the live X/Y/Z model from calibration sessions recorded with
+        <code>wavesense.loc.record</code> (files in <code>data/loc/</code>). Use sessions from this room and these nodes.</p>
+      <div id="locSessions" class="loc-sessions"></div>
+      <div class="row">
+        <label>model <select id="locModel"><option>Random forest</option><option>k-NN (k=5)</option><option>1D-CNN</option></select></label>
+        <button class="btn" id="btnLocTrain">TRAIN POSITION MODEL</button>
+        <button class="chip" id="btnLocRefresh">REFRESH</button>
+      </div>
+      <pre class="console" id="locLog"></pre>
     </div>
     <div class="card">
       <div class="card-h"><span>LEARNING CURVE</span><span class="spacer"></span><span class="legend"><i class="l1"></i>loss <i class="l2"></i>activity <i class="l3"></i>zone</span></div>

@@ -58,6 +58,7 @@ class Hub:
         if not os.path.exists(self.config_path):
             cfgmod.save_config(self.cfg, self.config_path)
         self.engine = Engine(self.cfg, ROOT, self.data_dir, args.model)
+        self.loc_job = None
         if getattr(args, "loc_model", None):
             self.engine.load_locator(args.loc_model)
         self.engine.on_recording_saved = self._recording_saved
@@ -333,6 +334,67 @@ def make_app(hub: Hub) -> web.Application:
             return _err(str(exc))
         return _json(res)
 
+    def _loc_dir():
+        return os.path.join(hub.data_dir, "loc")
+
+    async def loc_sessions(_req):
+        import json as _j
+        import numpy as _np
+        out = []
+        d = _loc_dir()
+        for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            if not f.endswith(".npz") or f.endswith(("_train.npz", "_test.npz")):
+                continue
+            try:
+                with _np.load(os.path.join(d, f)) as z:
+                    m = _j.loads(str(z["meta"]))
+                    labelled = int(_np.isfinite(z["label"][:, 0]).sum())
+            except Exception:
+                continue
+            out.append({"file": f, "session": m.get("session"), "room": (m.get("room") or {}).get("name"),
+                        "nodes": [int(n["id"]) for n in m.get("nodes", [])], "date": m.get("date"),
+                        "labelled": labelled, "source": m.get("source")})
+        cfg_nodes = [int(n["id"]) for n in hub.cfg["nodes"]]
+        return _json({"sessions": out, "config_nodes": cfg_nodes, "job": hub.loc_job,
+                      "active": hub.engine.locator.info() if hub.engine.locator is not None else None})
+
+    async def loc_train(req):
+        body = await _body(req)
+        files = [os.path.basename(f) for f in body.get("sessions", [])]
+        if not files:
+            return _err("select at least one session")
+        if hub.loc_job and hub.loc_job.get("state") == "running":
+            return _err("a position model is already training")
+        paths = [os.path.join(_loc_dir(), f) for f in files]
+        if not all(os.path.exists(p) for p in paths):
+            return _err("session file not found")
+        model = body.get("model") or "Random forest"
+        slug = "".join(c if c.isalnum() else "-" for c in str(hub.cfg["room"].get("name", "room")).lower()).strip("-")
+        out = os.path.join(ROOT, "models", "loc-%s.pkl" % (slug or "room"))
+        hub.loc_job = {"state": "running", "sessions": files, "model": model, "started": time.time(), "msg": "training"}
+        hub.engine.log("position model: training %s on %s" % (model, ", ".join(files)))
+
+        def work():
+            from .loc.live import train_locator
+            try:
+                b = train_locator(paths, out, model)
+                ok = hub.engine.load_locator(out)
+                hub.cfg["loc_model"] = os.path.relpath(out, ROOT).replace(os.sep, "/")
+                try:  # remembered for the next `wavesense serve` with this config
+                    cfgmod.save_config(hub.cfg, hub.config_path)
+                except Exception as exc:
+                    hub.engine.log("could not save loc_model to config: %s" % exc, "warn")
+                hub.loc_job.update(state="done" if ok else "error", windows=b["windows"],
+                                   train_s=round(b["train_s"], 1), out=os.path.basename(out),
+                                   msg="trained on %d windows in %.1f s - now live" % (b["windows"], b["train_s"])
+                                   if ok else "trained but could not load")
+            except BaseException as exc:  # SystemExit from train_locator carries the reason
+                hub.loc_job.update(state="error", msg=str(exc))
+                hub.engine.log("position model: %s" % exc, "warn")
+
+        asyncio.get_running_loop().run_in_executor(None, work)
+        return _json({"ok": True, "job": hub.loc_job})
+
     async def train_stop(_req):
         await hub.trainer.stop()
         return _json({"ok": True})
@@ -457,6 +519,8 @@ def make_app(hub: Hub) -> web.Application:
     r.add_delete("/api/recordings/{name}", recording_delete)
     r.add_post("/api/train", train)
     r.add_post("/api/train/stop", train_stop)
+    r.add_get("/api/loc/sessions", loc_sessions)
+    r.add_post("/api/loc/train", loc_train)
     r.add_get("/api/models", models)
     r.add_post("/api/models/activate", model_activate)
     r.add_post("/api/models/upload", model_upload)

@@ -49,7 +49,7 @@ document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
 // ------------------------------------------------------------------ ask (LLM assistant)
 const ASK_EXAMPLES = ["Is anyone in the room right now?", "How long was the room occupied today?",
   "When did someone first come in this morning?", "Which zone was used most in the last 2 hours?",
-  "What was the average breathing rate today?", "Anything unusual since 9 am?", "Were all boards online yesterday?"];
+  "Where did people spend most time today?", "Anything unusual since 9 am?", "Were all boards online yesterday?"];
 async function loadAssistant() {
   try {
     const a = await api("/api/assistant");
@@ -358,7 +358,7 @@ class Room3D {
         const r = this.uncR || 0.5, cur = this.unc.scale.x || r, nr = cur + (r - cur) * Math.min(1, dt * 4);
         this.unc.scale.set(nr, nr, nr); this.uncFill.scale.set(nr, nr, nr);
         const act = this.lastState && this.lastState.activity;
-        const breath = act === "still" ? 1 + 0.025 * Math.sin(t * 2 * Math.PI * ((this.lastState.vitals.breathing_bpm || 15) / 60)) : 1;
+        const breath = act === "still" ? 1 + 0.02 * Math.sin(t * 2 * Math.PI * 0.25) : 1;
         this.avatarCore.scale.set(breath, 1, breath);
         this.avatarHead.position.y = 1.62 + (act === "moving" ? Math.abs(Math.sin(t * 6)) * 0.04 : 0);
       }
@@ -429,16 +429,6 @@ function drawSpark(canvas, data, { max = null, fill = true } = {}) {
   if (fill) { ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath(); ctx.fillStyle = css("--fg") + "18"; ctx.fill(); }
 }
 const motionHist = [];
-let breathPhase = 0;
-function drawBreath(bpm) {
-  const { ctx, w, h } = fitCanvas($("#breathWave")); ctx.clearRect(0, 0, w, h);
-  ctx.strokeStyle = css("--fg3"); ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke(); ctx.setLineDash([]);
-  if (!bpm) return;
-  breathPhase += (bpm / 60) * 0.1 * 2 * Math.PI;
-  ctx.beginPath();
-  for (let x = 0; x <= w; x += 2) { const y = h / 2 + Math.sin(breathPhase - (x / w) * 6 * Math.PI * (bpm / 15) / 2) * (h * 0.38); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-  ctx.strokeStyle = css("--fg"); ctx.lineWidth = 1.6; ctx.stroke();
-}
 
 // ------------------------------------------------------------------ nodes (CSI waterfall)
 const nodeCards = {};
@@ -505,9 +495,6 @@ function updateLive(s) {
   $("#motionVal").textContent = "motion " + fmt(s.motion, 2);
   motionHist.push(s.motion); if (motionHist.length > 150) motionHist.shift();
   drawSpark($("#motionSpark"), motionHist);
-  $("#vBreath").textContent = s.vitals.breathing_bpm ? s.vitals.breathing_bpm.toFixed(0) : (s.vitals.settling ? "···" : "—");
-  $("#vHeart").textContent = s.vitals.heart_bpm ? s.vitals.heart_bpm.toFixed(0) : "—";
-  drawBreath(s.vitals.breathing_bpm);
   $("#hudX").textContent = s.x != null ? fmt(s.x) + "m" : "—";
   $("#hudY").textContent = s.y != null ? fmt(s.y) + "m" : "—";
   $("#hudZ").textContent = s.z != null ? fmt(s.z) + "m" : "—";
@@ -976,3 +963,42 @@ function connect() {
   };
 }
 connect();
+
+// ---- position model (live X/Y/Z from calibration sessions) ----
+let locPoll = null;
+async function loadLocSessions() {
+  let d;
+  try { d = await api("/api/loc/sessions"); } catch (e) { $("#locLog").textContent = e.message; return; }
+  const box = $("#locSessions"); box.innerHTML = "";
+  if (!d.sessions.length) box.appendChild(el("div", "muted", "no sessions in data/loc yet - record one with wavesense.loc.record"));
+  d.sessions.forEach((x) => {
+    const ok = x.nodes.every((n) => d.config_nodes.includes(n));
+    const row = el("label", "check", `<input type="checkbox" value="${x.file}" ${ok ? "checked" : ""}> ${x.session || x.file}
+      <span class="muted">· ${x.room || "?"} · nodes ${x.nodes.join(",")} · ${x.labelled} labelled · ${x.date || ""}${ok ? "" : " · nodes differ from this room"}</span>`);
+    box.appendChild(row);
+  });
+  showLocJob(d.job, d.active);
+}
+function showLocJob(job, active) {
+  const st = $("#locStatus");
+  if (job && job.state === "running") { st.textContent = "TRAINING"; $("#locLog").textContent = `training ${job.model} on ${job.sessions.join(", ")} ...`; return; }
+  st.textContent = active ? "LIVE" : "NONE";
+  let msg = active ? `active: ${active.name} (${active.model}, ${active.windows} windows from ${active.sessions.join(", ")}, ${active.created})` : "no position model loaded";
+  if (job && job.state === "error") msg = "error: " + job.msg + "\n" + msg;
+  else if (job && job.state === "done") msg = job.msg + "\n" + msg;
+  $("#locLog").textContent = msg;
+}
+$("#btnLocTrain").onclick = async () => {
+  const files = [...document.querySelectorAll("#locSessions input:checked")].map((i) => i.value);
+  try { await api("/api/loc/train", { json: { sessions: files, model: $("#locModel").value } }); toast("position model training started"); }
+  catch (e) { toast(e.message); return; }
+  clearInterval(locPoll);
+  locPoll = setInterval(async () => {
+    const d = await api("/api/loc/sessions").catch(() => null);
+    if (!d) return;
+    showLocJob(d.job, d.active);
+    if (!d.job || d.job.state !== "running") { clearInterval(locPoll); toast(d.job && d.job.state === "done" ? "position model is live" : "position model training failed"); }
+  }, 1000);
+};
+$("#btnLocRefresh").onclick = loadLocSessions;
+document.querySelector('#tabs button[data-tab="train"]').addEventListener("click", loadLocSessions);

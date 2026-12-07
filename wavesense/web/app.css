@@ -237,3 +237,6 @@ code { background: var(--bg2); padding: 1px 5px; }
 .teach button.rec { background: var(--fg); color: var(--bg); }
 .teach button.rec small { color: var(--bg); }
 .teach button:disabled { opacity: .4; cursor: not-allowed; }
+
+.loc-sessions { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+.loc-sessions .muted { font-size: 11px; }
