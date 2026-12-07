@@ -9,7 +9,8 @@ L4T=$(head -1 /etc/nv_tegra_release 2>/dev/null | sed -n 's/^# R\([0-9]*\).*/\1/
 echo "L4T major release: ${L4T:-unknown}"
 case "$L4T" in
   36)  # JetPack 6.x (Ubuntu 22.04, Python 3.10, CUDA 12.6)
-    "$PY" -m pip install --extra-index-url https://pypi.jetson-ai-lab.io/jp6/cu126 torch ;;
+    # --index-url, not --extra-index-url: otherwise pip prefers PyPI's newer CUDA-13 SBSA wheel, which does not run on Orin
+    "$PY" -m pip install --index-url https://pypi.jetson-ai-lab.io/jp6/cu126 torch ;;
   35)  # JetPack 5.1.x (Ubuntu 20.04, Python 3.8)
     sudo apt-get install -y -qq libopenmpi-dev libomp-dev >/dev/null
     "$PY" -m pip install --no-cache-dir \

@@ -38,7 +38,30 @@ def _room(ax, meta, Ytr=None):
     ax.set_aspect("equal"); ax.set_xlabel("x (m)"); ax.set_ylabel("y (m)")
 
 
+def fig3_hampel(out, s, simulated, node=0, k=10, seconds=20.0):
+    """Amplitude and phase of subcarrier k at one node, before and after the Hampel filter (Fig. 3)."""
+    from .preprocess import amplitude, hampel, load_session, sanitize_phase, session_csi
+    s = load_session(s["path"])
+    rate = float(s["meta"]["rate"])
+    H = session_csi(s)[:, node]
+    lab = np.isfinite(s["label"][:, 0])
+    i0 = int(np.argmax(lab)) if lab.any() else 0
+    sl = slice(i0, i0 + int(seconds * rate))
+    t = np.arange(sl.stop - sl.start)[: len(H[sl])] / rate
+    amp, ph = amplitude(H[sl])[:, k], sanitize_phase(H[sl])[:, k]
+    fig, axs = plt.subplots(2, 1, figsize=(W1, W1 * 0.75), sharex=True)
+    for ax, raw, nm in ((axs[0], amp, "amplitude"), (axs[1], ph, "sanitized phase (rad)")):
+        ax.plot(t, raw, color="#bbbbbb", lw=0.8, label="raw")
+        ax.plot(t, hampel(raw[:, None])[:, 0], color="#1f77b4", lw=1.0, label="Hampel (7, 3 MAD)")
+        ax.set_ylabel(nm)
+    axs[0].legend(loc="upper right", ncol=2)
+    axs[1].set_xlabel("time (s)")
+    fig.suptitle(f"node N{node + 1}, subcarrier index {k}", fontsize=8)
+    _save(fig, out, "fig3_hampel", simulated)
+
+
 def make_figures(out, tr, te, res, base, Ytr, Yte, sess, rows3, rows4, pca, win, models, simulated):
+    fig3_hampel(out, te[0], simulated)
     best = models[0]
     meta = tr[0]["meta"]
     # Fig. 4 room layout and calibration grid
@@ -85,12 +108,13 @@ def make_figures(out, tr, te, res, base, Ytr, Yte, sess, rows3, rows4, pca, win,
 
     # Fig. 7 median error vs training time
     fig, ax = plt.subplots(figsize=(W1, W1 * 0.68))
-    for r in rows4[:-1]:
+    cb = next(r for r in rows4 if r["model"] == "Centre baseline")
+    for r in [r for r in rows4 if r["train_s"] is not None]:
         ax.errorbar(r["train_s"], r["median"], yerr=r["ci"], fmt="o", color=COL[r["model"]], capsize=2, ms=4)
         ax.annotate(r["model"], (r["train_s"], r["median"]), textcoords="offset points", xytext=(5, 3), fontsize=7)
-    ax.axhline(rows4[-1]["median"], color=COL["Centre baseline"], ls="--", lw=0.8)
-    ax.annotate("centre baseline", (ax.get_xlim()[0], rows4[-1]["median"]), xytext=(3, -9), textcoords="offset points", fontsize=7)
-    ax.set_xscale("log"); ax.set_xlabel("training time on CPU (s, log scale)"); ax.set_ylabel("median 3D error (m)")
+    ax.axhline(cb["median"], color=COL["Centre baseline"], ls="--", lw=0.8)
+    ax.annotate("centre baseline", (ax.get_xlim()[0], cb["median"]), xytext=(3, -9), textcoords="offset points", fontsize=7)
+    ax.set_xscale("log"); ax.set_xlabel("training time (s, log scale)"); ax.set_ylabel("median 3D error (m)")
     _save(fig, out, "fig7_time", simulated)
 
     # Fig. 8 per-session errors of the best model

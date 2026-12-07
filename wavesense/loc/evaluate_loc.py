@@ -31,6 +31,7 @@ def prepare(paths: List[str], reference: bool = True):
             raise SystemExit(f"{p}: no empty-room segment; record one or pass --no-reference")
         s["feat"] = node_features(session_csi(s), ref_mask=ref)
         del s["iq"]
+        s["path"] = p
         s["name"] = s["meta"].get("session", os.path.basename(p))
         out.append(s)
     return out
@@ -59,6 +60,37 @@ def stats(err3, dxyz) -> Dict:
             "mz": float(np.median(np.abs(dxyz[:, 2])))}
 
 
+def device_name() -> str:
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return torch.cuda.get_device_name(0)
+    except Exception:
+        pass
+    import platform
+    return platform.processor() or platform.machine()
+
+
+def unseen_positions(a, Xtr, Ytr, Xte, Yte, blk) -> Dict:
+    """Hold out every Nth grid point (x, y) from training; test only on windows at those points."""
+    xy = np.unique(np.round(Ytr[:, :2], 1), axis=0)        # grid points (labels may carry small jitter)
+    held = xy[::a.holdout_every]
+    def at(Y):                                              # within 0.25 m of a held-out point
+        return (np.linalg.norm(Y[:, None, :2] - held[None], axis=2) < 0.25).any(1)
+    keep, test = ~at(Ytr), at(Yte)
+    if not test.any() or keep.sum() < 10:
+        print("unseen-position test skipped: no test windows at held-out points")
+        return None
+    out = {"held_out_points": held.tolist(), "train_windows": int(keep.sum()), "test_windows": int(test.sum()), "models": {}}
+    for name in dict.fromkeys(m for m in (a.models[0], "Random forest") if m in MODELS):
+        r = run(name, Xtr[keep], Ytr[keep], Xte[test], seed=a.seed, max_epochs=a.max_epochs)
+        e = np.linalg.norm(r["pred"] - Yte[test], axis=1)
+        out["models"][name] = {"median": float(np.median(e)), "p90": float(np.percentile(e, 90)),
+                               "ci": block_ci(e, blk[test])}
+        print(f"unseen {name:14s} med {np.median(e):.3f}  p90 {np.percentile(e,90):.3f}")
+    return out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--train", nargs="+", required=True)
@@ -71,6 +103,8 @@ def main(argv=None):
     ap.add_argument("--max-epochs", type=int, default=60)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--no-reference", action="store_true", help="do not subtract the empty-room reference")
+    ap.add_argument("--holdout-every", type=int, default=5,
+                    help="unseen-position test: hold out every Nth grid point (x, y) from training (0 = off)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
@@ -97,7 +131,7 @@ def main(argv=None):
     blk = np.concatenate([[0], np.cumsum(np.any(np.diff(Yte, axis=0) != 0, axis=1))]) 
     info = {"reference": not a.no_reference, "train_windows": int(len(Xtr)), "test_windows": int(len(Xte)), "rate": rate,
             "pca_explained": pca.explained.round(3).tolist(), "simulated": simulated,
-            "window_shape": list(Xtr.shape[1:])}
+            "window_shape": list(Xtr.shape[1:]), "device": device_name()}
     print(json.dumps(info))
 
     res = {}
@@ -112,6 +146,10 @@ def main(argv=None):
     c = Ytr.mean(0)
     dc = np.tile(c, (len(Yte), 1)) - Yte
     base = {"err3": np.linalg.norm(dc, axis=1), "d": dc}
+    # constant-height predictor: best model's X/Y with Z fixed at the training mean height
+    best0 = a.models[0]
+    dh = res[best0]["d"].copy(); dh[:, 2] = c[2] - Yte[:, 2]
+    consth = {"err3": np.linalg.norm(dh, axis=1), "d": dh}
 
     best = a.models[0]
     rows3 = []
@@ -130,10 +168,14 @@ def main(argv=None):
     rows4.append({"model": "Centre baseline", "median": float(np.median(base["err3"])),
                   "p90": float(np.percentile(base["err3"], 90)), "z": float(np.median(np.abs(dc[:, 2]))),
                   "train_s": None, "infer_ms": None, "ci": block_ci(base["err3"], blk)})
+    rows4.append({"model": f"{best} X/Y + constant Z", "median": float(np.median(consth["err3"])),
+                  "p90": float(np.percentile(consth["err3"], 90)), "z": float(np.median(np.abs(dh[:, 2]))),
+                  "train_s": None, "infer_ms": None, "ci": block_ci(consth["err3"], blk)})
+    unseen = unseen_positions(a, Xtr, Ytr, Xte, Yte, blk) if a.holdout_every else None
     # per-posture breakdown (best model)
     post = {POSTURES[p]: stats(res[best]["err3"][Pte == p], res[best]["d"][Pte == p]) | {"n": int((Pte == p).sum())}
             for p in np.unique(Pte) if p >= 0}
-    json.dump({"info": info, "table3": rows3, "table4": rows4, "posture": post,
+    json.dump({"info": info, "table3": rows3, "table4": rows4, "posture": post, "unseen_positions": unseen,
                "epochs": {n: res[n]["epochs"] for n in a.models}, "runtime_s": time.time() - t0},
               open(os.path.join(a.out, "results.json"), "w"), indent=1)
     write_tables(a.out, rows3, rows4)
@@ -154,11 +196,11 @@ def write_tables(out, rows3, rows4):
             f.write(lab + " & " + " & ".join(f"{pre}{r[key]:.2f}" for r in rows3) + " \\\\\n")
         f.write("\\hline\n\\end{tabular}\n")
     with open(os.path.join(out, "table4.tex"), "w") as f:
-        f.write("\\begin{tabular}{lccccc}\n\\hline\nModel & Med. 3D & P90 & $Z$ & Train (s) & Infer (ms) \\\\\n\\hline\n")
+        f.write("\\begin{tabular}{lcccccc}\n\\hline\nModel & Med. 3D & 95\\% CI & P90 & $Z$ & Train (s) & Infer (ms) \\\\\n\\hline\n")
         for r in rows4:
             ts = "--" if r["train_s"] is None else (f"{r['train_s']:.0f}" if r["train_s"] >= 10 else f"{r['train_s']:.1f}")
             im = "$<$0.1" if r["infer_ms"] is None else f"{r['infer_ms']:.1f}"
-            f.write(f"{r['model']} & {r['median']:.2f} & {r['p90']:.2f} & {r['z']:.2f} & {ts} & {im} \\\\\n")
+            f.write(f"{r['model']} & {r['median']:.2f} & $\\pm${r['ci']:.2f} & {r['p90']:.2f} & {r['z']:.2f} & {ts} & {im} \\\\\n")
         f.write("\\hline\n\\end{tabular}\n")
     import csv
     for nm, rows in (("table3.csv", rows3), ("table4.csv", rows4)):
