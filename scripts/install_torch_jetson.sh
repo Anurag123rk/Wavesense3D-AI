@@ -10,7 +10,12 @@ echo "L4T major release: ${L4T:-unknown}"
 case "$L4T" in
   36)  # JetPack 6.x (Ubuntu 22.04, Python 3.10, CUDA 12.6)
     # --index-url, not --extra-index-url: otherwise pip prefers PyPI's newer CUDA-13 SBSA wheel, which does not run on Orin
-    "$PY" -m pip install --index-url https://pypi.jetson-ai-lab.io/jp6/cu126 torch ;;
+    "$PY" -m pip install --index-url https://pypi.jetson-ai-lab.io/jp6/cu126 torch
+    # recent Jetson torch builds link libcudss.so.0 (cuDSS 0.x)
+    "$PY" -m pip install "nvidia-cudss-cu12<0.7"
+    LIB=$("$PY" -c "import site;print(site.getsitepackages()[0])")/nvidia/cu12/lib
+    grep -q "$LIB" ~/.bashrc || echo "export LD_LIBRARY_PATH=$LIB:\$LD_LIBRARY_PATH" >> ~/.bashrc
+    export LD_LIBRARY_PATH="$LIB:${LD_LIBRARY_PATH:-}" ;;
   35)  # JetPack 5.1.x (Ubuntu 20.04, Python 3.8)
     sudo apt-get install -y -qq libopenmpi-dev libomp-dev >/dev/null
     "$PY" -m pip install --no-cache-dir \
