@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -38,6 +39,7 @@ def session_csi(d: Dict, max_hold: float = 0.2) -> np.ndarray:
 
 def save_session(path: str, t, iq, valid, rssi, label, posture, meta: Dict) -> None:
     """iq (F, K, 128) int8 raw [imag, real] pairs; valid (F, K) bool (False = no frame / gap)."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     np.savez_compressed(path, t=t, iq=iq.astype(np.int8), valid=valid.astype(bool), rssi=rssi.astype(np.float32),
                         label=label.astype(np.float32), posture=posture.astype(np.int8),
                         meta=json.dumps(meta))

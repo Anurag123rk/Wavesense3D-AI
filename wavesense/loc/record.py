@@ -11,6 +11,7 @@ Frames are aligned onto a common --rate grid; time between points is stored as u
 from __future__ import annotations
 
 import argparse
+import os
 import csv
 import socket
 import sys
@@ -92,9 +93,15 @@ def main(argv=None):
         print("   reference done\a")
         for i, p in enumerate(pts):
             input(f"[{i+1}/{len(pts)}] go to ({p['x']}, {p['y']}) and {p['posture']}; press Enter when in place ")
+            n0 = len(col.frames)
             s = time.time(); time.sleep(a.dwell); e = time.time()
             segs.append((s, e, float(p["x"]), float(p["y"]), float(p["z"]), POSTURES.index(p["posture"])))
-            print(f"   done  ({len(col.frames)} frames so far)\a")
+            new = col.frames[n0:]
+            rates = "  ".join(f"node {nid}: {sum(1 for f in new if f[0] == nid and f[1] >= s) / a.dwell:.0f}/s"
+                              for nid in node_ids)
+            print(f"   done  ({len(col.frames)} frames so far; {rates})\a")
+            if any(sum(1 for f in new if f[0] == nid and f[1] >= s) < 5 * a.dwell for nid in node_ids):
+                print("   WARNING: a node is below 5 frames/s - check its power / position before the next point")
     finally:
         col.running = False
     t, iq, valid, rssi = align(col.frames, node_ids, t0, time.time(), a.rate)
@@ -107,7 +114,12 @@ def main(argv=None):
         label[m] = (x, y, z); posture[m] = pid
     meta = {"session": a.session, "source": "real", "rate": a.rate, "room": cfg["room"],
             "nodes": cfg["nodes"], "router": cfg.get("router"), "dwell_s": a.dwell, "date": time.strftime("%Y-%m-%d")}
-    save_session(a.out, t - t0, iq, valid, rssi, label, posture, meta)
+    try:
+        save_session(a.out, t - t0, iq, valid, rssi, label, posture, meta)
+    except OSError as err:
+        a.out = os.path.expanduser(f"~/wavesense_{a.session}_{int(time.time())}.npz")
+        print(f"could not save ({err}); saving to {a.out} instead")
+        save_session(a.out, t - t0, iq, valid, rssi, label, posture, meta)
     print(f"saved {a.out}: {len(t)} grid frames, {np.isfinite(label[:,0]).sum()} labelled")
 
 
