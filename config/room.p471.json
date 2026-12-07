@@ -48,5 +48,11 @@
     "grammar": true,
     "write": false,
     "retention_days": 30
+  },
+  "enclosing_room": {
+    "length": 11.5,
+    "width": 8.5,
+    "height": 3.4,
+    "note": "4x4 m test area marked inside this room; coordinates relative to node 2 corner of the test area"
   }
 }
