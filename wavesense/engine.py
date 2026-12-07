@@ -100,6 +100,11 @@ class Engine:
         self.baseline_auto: Dict[int, bool] = {}
         self._load_baselines()
         self.load_model(model_path or cfg.get("model"))
+        self.locator = None
+        self.loc_pred: Optional[np.ndarray] = None
+        self._loc_t = 0.0
+        if cfg.get("loc_model"):
+            self.load_locator(cfg["loc_model"])
         self._reset_tracking()
         self.baseline_job: Optional[Dict] = None
         self.recording: Optional[Dict] = None
@@ -194,6 +199,22 @@ class Engine:
         self.log("model loaded: %s" % m.name)
         return True
 
+    def load_locator(self, path: str) -> bool:
+        """Load a live localization model trained on recorded sessions (wavesense.loc.live)."""
+        from .loc.live import LiveLocator
+        p = path if os.path.isabs(path) else os.path.join(self.root, path)
+        try:
+            self.locator = LiveLocator(p)
+        except Exception as exc:
+            self.locator = None
+            self.log("localization model %s not loaded: %s" % (path, exc), "warn")
+            return False
+        missing = [n for n in self.locator.node_ids if n not in self.nodes]
+        if missing:
+            self.log("localization model expects nodes %s that are not in the room config" % missing, "warn")
+        self.log("live localization model: %s" % self.locator.name)
+        return True
+
     def pick_model(self, n_alive: int) -> Optional[ScanModel]:
         """Primary model if it was trained for this many boards (or for any number and no
         specialist exists); otherwise the specialist for the current board count."""
@@ -254,6 +275,8 @@ class Engine:
         if done:
             self._save_baselines()
             self.log("baseline captured for nodes %s" % ", ".join(done))
+            if self.locator is not None and self.locator.capture_reference(now - job["start"], now):
+                self.log("localization reference updated from this baseline")
         else:
             self.log("baseline failed: no CSI received", "warn")
 
@@ -339,6 +362,8 @@ class Engine:
         buf.channel, buf.n_sc = channel, n_sc
         lost_before = buf.lost
         buf.push(t, amp, rssi, seq)
+        if self.locator is not None:
+            self.locator.push(buf.id, t, np.asarray(iq))
         if buf.lost - lost_before >= 25:  # more than ~0.5 s of frames missing: log the network gap
             self.log("node %d: %d frames missing (network gap)" % (buf.id, buf.lost - lost_before), "warn")
         if self.autocal_job is not None:
@@ -435,6 +460,14 @@ class Engine:
                 probs, zp, xy = self._heuristic(vec, valid)
                 counts = (np.array([probs[0] + probs[1], probs[2], 0, 0]), np.array([probs[0] + probs[2], probs[1], 0, 0]))
                 engine_kind = "heuristic"
+            if self.locator is not None:
+                if now - self._loc_t >= 0.5:
+                    self._loc_t = now
+                    self.loc_pred = self.locator.predict(now)
+                if self.loc_pred is not None:
+                    W, D = self.cfg["room"]["width"], self.cfg["room"]["depth"]
+                    xy = np.clip([self.loc_pred[0] / W, self.loc_pred[1] / D], 0.0, 1.0)
+                    engine_kind = "localization"
             a = min(1.0, dt / 0.35)
             self.act_probs = (1 - a) * self.act_probs + a * probs
             ac = min(1.0, dt / 1.5)  # counts: slower smoothing than activity (less flicker)
@@ -603,6 +636,9 @@ class Engine:
             "activity_probs": {k: round(float(v), 3) for k, v in zip(ACTIVITIES, self.act_probs)},
             "motion": round(float(motion), 3),
             "x": x, "y": y,
+            "z": (round(float(self.loc_pred[2]), 2) if self.locator is not None and self.loc_pred is not None
+                  and self.presence else None),
+            "loc_model": self.locator.info() if self.locator is not None else None,
             "confidence": round(float(self.confidence), 3),
             "uncertainty_m": round(0.25 + 1.5 * (1.0 - float(self.confidence)), 2),
             "zone": zone_name,

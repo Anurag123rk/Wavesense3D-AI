@@ -486,7 +486,8 @@ function updateNodes(s) {
 function updateLive(s) {
   const alive = updateNodes(s);
   $("#pillNodes").textContent = `NODES ${alive}/${s.nodes.length}`;
-  $("#pillModel").textContent = "MODEL " + (s.model && s.model.name ? s.model.name : "HEURISTIC");
+  $("#pillModel").textContent = s.loc_model ? "LOC MODEL " + s.loc_model.name
+    : "MODEL " + (s.model && s.model.name ? s.model.name : "HEURISTIC");
   const big = $("#presenceBig");
   big.textContent = s.activity === "no-signal" ? "NO SIGNAL" : s.presence ? (s.activity === "moving" ? "MOVING" : "PRESENT") : "EMPTY";
   big.classList.toggle("on", s.presence);
@@ -509,6 +510,7 @@ function updateLive(s) {
   drawBreath(s.vitals.breathing_bpm);
   $("#hudX").textContent = s.x != null ? fmt(s.x) + "m" : "—";
   $("#hudY").textContent = s.y != null ? fmt(s.y) + "m" : "—";
+  $("#hudZ").textContent = s.z != null ? fmt(s.z) + "m" : "—";
   $("#hudZone").textContent = s.zone || "—";
   $("#hudConf").textContent = s.presence ? (s.confidence * 100).toFixed(0) + "%" : "—";
   $("#hudEngine").textContent = `ENGINE ${String(s.engine).toUpperCase()} · ${s.udp.source === "sim" ? "SIMULATOR" : "UDP " + s.udp.port}`;

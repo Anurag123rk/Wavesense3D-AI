@@ -81,19 +81,34 @@ def hampel(x: np.ndarray, window: int = 7, n_sigma: float = 3.0) -> np.ndarray:
     return out
 
 
-def node_features(H: np.ndarray, hampel_window: int = 7, ref_mask: Optional[np.ndarray] = None) -> np.ndarray:
+def _raw_features(H: np.ndarray, hampel_window: int = 7):
+    amp = hampel(amplitude(H), hampel_window)
+    amp = amp / (np.linalg.norm(amp, axis=-1, keepdims=True) / np.sqrt(amp.shape[-1]) + 1e-9)  # AGC removal
+    ph = hampel(sanitize_phase(H), hampel_window)
+    return amp, ph
+
+
+def reference_stats(H: np.ndarray, ref_mask: np.ndarray, hampel_window: int = 7):
+    """Empty-room reference (per-node, per-subcarrier amplitude median and mean phase) from frames ref_mask."""
+    amp, ph = _raw_features(H, hampel_window)
+    return (np.nanmedian(amp[ref_mask], axis=0).astype(np.float32),
+            np.angle(np.nanmean(np.exp(1j * ph[ref_mask]), axis=0)).astype(np.float32))
+
+
+def node_features(H: np.ndarray, hampel_window: int = 7, ref_mask: Optional[np.ndarray] = None,
+                  ref: Optional[Tuple[np.ndarray, np.ndarray]] = None) -> np.ndarray:
     """(F, K, 64) complex -> (F, K, 104): [Hampel-filtered amplitude (AGC-normalised), sanitized phase].
 
     If ref_mask (F,) marks an empty-room segment of the same session, its per-subcarrier median is
     subtracted (amplitude) / phase-rotated out (phase), so features describe the change caused by the person.
+    A precomputed reference (from reference_stats) can be passed as `ref` instead (live use).
     """
-    amp = hampel(amplitude(H), hampel_window)
-    amp = amp / (np.linalg.norm(amp, axis=-1, keepdims=True) / np.sqrt(amp.shape[-1]) + 1e-9)  # AGC removal
-    ph = hampel(sanitize_phase(H), hampel_window)
-    if ref_mask is not None and ref_mask.any():
-        amp = amp - np.nanmedian(amp[ref_mask], axis=0)
-        ref = np.angle(np.nanmean(np.exp(1j * ph[ref_mask]), axis=0))
-        ph = np.angle(np.exp(1j * (ph - ref)))
+    amp, ph = _raw_features(H, hampel_window)
+    if ref is None and ref_mask is not None and ref_mask.any():
+        ref = (np.nanmedian(amp[ref_mask], axis=0), np.angle(np.nanmean(np.exp(1j * ph[ref_mask]), axis=0)))
+    if ref is not None:
+        amp = amp - ref[0]
+        ph = np.angle(np.exp(1j * (ph - ref[1])))
     return np.concatenate([amp, ph], axis=-1).astype(np.float32)
 
 

@@ -58,6 +58,8 @@ class Hub:
         if not os.path.exists(self.config_path):
             cfgmod.save_config(self.cfg, self.config_path)
         self.engine = Engine(self.cfg, ROOT, self.data_dir, args.model)
+        if getattr(args, "loc_model", None):
+            self.engine.load_locator(args.loc_model)
         self.engine.on_recording_saved = self._recording_saved
         self.trainer = AutoTrainer(ROOT, self.data_dir, self.config_path, lambda: self.cfg,
                                    self._activate_model, self.engine.log)

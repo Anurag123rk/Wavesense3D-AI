@@ -116,6 +116,8 @@ def main(argv=None) -> int:
     s.add_argument("--config", default="config/room.json")
     s.add_argument("--data", default="data")
     s.add_argument("--model", default=None, help="override the model from the config")
+    s.add_argument("--loc-model", default=None,
+                   help="live localization model trained with `python -m wavesense.loc.live train` (sets x, y, z)")
     s.add_argument("--demo-history", action="store_true",
                    help="fill an empty history with 2 days of synthetic data (to try the Ask tab)")
     s.set_defaults(fn=cmd_serve)
