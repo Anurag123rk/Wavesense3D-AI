@@ -22,14 +22,17 @@ from .seqmodels import MODELS, run
 ORDER = ["LSTM", "GRU", "1D-CNN", "MLP", "Random forest", "k-NN (k=5)"]
 
 
-def prepare(paths: List[str], reference: bool = True):
+def prepare(paths: List[str], reference: bool = True, max_hold: float = 0.2):
     out = []
     for p in paths:
         s = load_session(p)
         ref = (s["posture"] == EMPTY) if reference else None
         if reference and not ref.any():
             raise SystemExit(f"{p}: no empty-room segment; record one or pass --no-reference")
-        s["feat"] = node_features(session_csi(s), ref_mask=ref)
+        H = session_csi(s, max_hold=max_hold)
+        cov = np.isfinite(H[..., 0]).mean(0)
+        print(f"{os.path.basename(p)}: per-node coverage after {max_hold}s hold: " + "  ".join(f"{c:.2f}" for c in cov))
+        s["feat"] = node_features(H, ref_mask=ref)
         del s["iq"]
         s["path"] = p
         s["name"] = s["meta"].get("session", os.path.basename(p))
@@ -102,13 +105,15 @@ def main(argv=None):
     ap.add_argument("--models", nargs="+", default=ORDER)
     ap.add_argument("--max-epochs", type=int, default=60)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--max-hold", type=float, default=0.2,
+                    help="repeat the last frame across gaps up to this many seconds (raise for low-rate nodes)")
     ap.add_argument("--no-reference", action="store_true", help="do not subtract the empty-room reference")
     ap.add_argument("--holdout-every", type=int, default=5,
                     help="unseen-position test: hold out every Nth grid point (x, y) from training (0 = off)")
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
-    tr, te = prepare(a.train, not a.no_reference), prepare(a.test, not a.no_reference)
+    tr, te = prepare(a.train, not a.no_reference, a.max_hold), prepare(a.test, not a.no_reference, a.max_hold)
     rate = float(tr[0]["meta"]["rate"])
     simulated = any(s["meta"].get("source") == "simulated" for s in tr + te)
     pca = NodePCA(a.pca).fit(np.concatenate([s["feat"][np.isfinite(s["feat"]).all((1, 2))] for s in tr]))
