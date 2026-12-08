@@ -104,7 +104,13 @@ def main(argv=None):
 
         wait(f"Empty-room reference: everyone leave the room ({a.empty:.0f} s)", a.auto_leave)
         s = time.time(); time.sleep(a.empty); empty = (s, time.time())
-        print("   reference done\a")
+        got = {nid: sum(1 for f in col.frames if f[0] == nid and f[1] >= s) / a.empty for nid in node_ids}
+        print("   reference done  (" + "  ".join(f"node {k}: {v:.0f}/s" for k, v in got.items()) + ")\a")
+        dead = [k for k, v in got.items() if v < 5]
+        if dead:
+            print(f"STOPPED: no CSI from node(s) {dead}. Check the hotspot, the laptop IP and `python -m wavesense probe`, "
+                  "then start again.")
+            return 1
         for i, p in enumerate(pts):
             wait(f"[{i+1}/{len(pts)}] go to ({p['x']}, {p['y']}) and {p['posture']}", a.auto)
             n0 = len(col.frames)
