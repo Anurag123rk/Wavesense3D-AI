@@ -1,0 +1,487 @@
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit,arrows.meta,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\begin{document}
+\title{WAVESENSE-3D: Edge-Trained Channel State Information Sensing for Device-Free Three-Dimensional Localization
+with ESP32-S3 Nodes and a Jetson Orin Server}
+\titlerunning{WAVESENSE-3D: Edge-Trained CSI Localization with ESP32-S3 Nodes}
+
+\author{Pranita~Niraj~Palsapure\orcidID{0000-0003-4325-6033} \and
+Anurag~Kulkarni\orcidID{0009-0003-3102-470X} \and
+Nischay~Mendiratta\orcidID{0009-0008-2301-9595} \and
+Soham~Sitewar\orcidID{0009-0007-2238-5190} \and
+Adithya~Kumar\orcidID{0009-0009-4618-6676}}
+\authorrunning{P. N. Palsapure et al.}
+\institute{Department of Electronics and Communication Engineering, Acharya Institute of Technology, Bengaluru, India\\
+\email{pranita.palsapure81@gmail.com, anuragrkulkarni2005@gmail.com, nischayyy07@gmail.com,
+sohamsitewar0@gmail.com, adithyakumar1504@gmail.com}}
+
+\maketitle
+
+\begin{abstract}
+Cameras and wearables are accurate indoor monitors but are intrusive in bedrooms, wards and homes. This paper presents
+a device-free alternative built from low-cost parts and evaluates it honestly on real recordings. ESP32-S3 Super Mini
+boards capture Wi-Fi channel state information (CSI) on the 2.4\,GHz band and stream it over UDP to an NVIDIA Jetson
+Orin Nano, which filters outliers, sanitizes phase, subtracts an empty-room reference, reduces dimensionality with
+principal component analysis and trains a room-specific regressor for the $(X,Y,Z)$ position of one person on the
+device itself. A small on-device language model answers questions about the recorded sensing history by calling
+query tools, so that every number in an answer comes from the log. Two receivers were evaluated in a 4\,$\times$\,4\,m
+area of a hall and in a 3.2\,$\times$\,3.2\,m room, with six models and a room-centre baseline. Within a session the
+best model reached a median 3D error of 0.61\,m in the hall and 0.32--0.44\,m in two room sessions, against 1.04\,m and 1.20\,m for
+the baseline. When a model trained on one room session was tested on the other, the error was 1.10--1.42\,m against
+1.20\,m, i.e.\ no better than the baseline. Training the sequence models on the Orin Nano took 14--65\,s, four to ten times longer than on
+a laptop CPU, which is acceptable for a per-room calibration step.
+
+\keywords{Wi-Fi sensing \and channel state information \and ESP32-S3 \and edge AI \and indoor localization \and
+Jetson Orin \and language-model assistant}
+\end{abstract}
+
+% =====================================================================================================
+\section{Introduction}
+Knowing where a person is in a room underpins ambient assisted living, smart-building control and security. Cameras
+provide this directly but are unwelcome in private rooms and fail in darkness or behind furniture; wearables avoid the
+privacy problem only if the person remembers to wear and charge them. Radio-frequency sensing needs neither. A body in
+a Wi-Fi-covered room reflects, scatters and absorbs part of the signal, and these changes are visible in the channel
+state information (CSI) that an OFDM receiver estimates for every subcarrier. Unlike the received signal strength,
+CSI keeps amplitude and phase per subcarrier, but models fitted on it are sensitive to the room, the device and the
+day, which recent surveys identify as the main open problem of the field~\cite{wang2025survey}.
+
+Low-cost hardware has made CSI accessible: an open toolchain exposes it on the ESP32 family~\cite{hernandez2020}, and
+ESP32-based studies now classify grid cells~\cite{macedo2025}, recognize activities and zones~\cite{kim2026},
+localize a drone in three dimensions~\cite{yin2025} and estimate vital signs~\cite{kocheta2025}. In these systems the
+learning stage runs offline on a workstation. Whether one low-cost edge computer can acquire, train, infer and explain
+in one place, for a person rather than a cooperative drone, has received less attention.
+
+This paper makes four contributions:
+\begin{enumerate}
+\item A complete pipeline in which ESP32-S3 Super Mini receivers feed a Jetson Orin Nano that preprocesses CSI, trains
+a room-specific $(X,Y,Z)$ regressor and runs live inference on the same device, with the training cost measured on
+the Orin and compared with a laptop CPU.
+\item A comparison of an LSTM with a GRU, a 1D-CNN, an MLP, a random forest, $k$-NN, a room-centre baseline and a
+constant-height predictor on the same real recordings, with block-bootstrap confidence intervals, unseen-position
+and cross-session tests.
+\item An on-device language-model assistant that answers natural-language questions about the sensing history through
+grounded tool calls, with a question bank of exact answers for evaluation.
+\item A documented, reproducible protocol (hands-free calibration recorder, recordings and code released) together
+with an honest account of what did not work: generalization across sessions with two receivers.
+\end{enumerate}
+
+\section{Related Work}
+Strohmayer and Kampel showed that the ESP32 supports long-range, through-wall activity
+recognition~\cite{strohmayer2023}, which motivates the 2.4\,GHz choice here.
+
+Three-dimensional Wi-Fi sensing of people has so far relied on richer hardware. Person-in-WiFi~3D estimates 3D poses
+of several people with multi-antenna commodity receivers and a Transformer~\cite{yan2024}, and Wi-Mose recovers 3D
+poses of a moving person from amplitude and phase with a deep network~\cite{wang2021wimose}. CiUAV localizes a drone
+in 3D from three ESP32-S3 sensors~\cite{yin2025}. The present work targets the vertical coordinate of a person (chest
+height of a standing or sitting posture) with two single-antenna ESP32-S3 receivers, a far weaker sensor, and
+therefore compares it explicitly with a constant-height predictor.
+
+For modelling, recurrent networks suit the temporal structure of CSI~\cite{hochreiter1997,cho2014}; residual
+attention networks~\cite{maashi2024}, transfer-learned residual networks for several people~\cite{he2024} and
+Transformers that jointly output position and activity~\cite{rizk2025} report high accuracy on other hardware and
+protocols, so their numbers are not directly comparable. Separating two people requires either multi-target outputs
+trained with several occupants~\cite{he2024,rizk2025} or spatially resolved antennas~\cite{yan2024}; the system here
+is trained and evaluated with one person and does not claim multi-person separation.
+
+Language models that call tools instead of answering from memory~\cite{schick2023} make it possible to query a
+sensor log in plain language while keeping the numbers exact; a compact open model~\cite{qwen2025} runs on the Orin
+through llama.cpp~\cite{llamacpp}.
+
+% =====================================================================================================
+\section{Signal Model and Preprocessing}
+\subsection{Channel State Information}
+For an OFDM subcarrier with frequency $f$, the received symbol is
+\begin{equation}
+Y(f) = H(f)\,X(f) + N(f),
+\end{equation}
+where $X(f)$ is the transmitted symbol, $H(f)$ the channel frequency response and $N(f)$ noise. Each ESP32-S3
+reports $H_i=|H_i|e^{j\angle H_i}$ for the subcarriers of the legacy long training field in HT20 mode, 64 complex
+values of which $N=52$ carry data or pilots. A person changes the length of reflected paths, so that interference
+modulates both $|H_i|$ and $\angle H_i$.
+
+\subsection{Phase Sanitization}
+The measured phase contains offsets caused by unsynchronized oscillators (carrier, sampling and symbol timing
+offsets). These are removed with a linear fit across subcarriers~\cite{sen2012}:
+\begin{equation}
+\hat{\phi}_i = \phi_i - a\,m_i - b,\qquad a=\frac{\phi_N-\phi_1}{m_N-m_1},\qquad b=\frac{1}{N}\sum_{i=1}^{N}\phi_i ,
+\end{equation}
+where $m_i\in\{-26,\dots,-1,1,\dots,26\}$ is the subcarrier index of the $i$-th usable subcarrier (ordered by
+frequency, DC excluded), $\phi_i$ is its measured phase after one-dimensional unwrapping along $m_i$ (consecutive
+jumps larger than $\pi$ are corrected by $2\pi$), $\phi_1$ and $\phi_N$ are the unwrapped phases at the lowest and
+highest index, $a$ is the slope of the linear phase error and $b$ its mean offset. The residual $\hat{\phi}_i$ is
+wrapped back to $(-\pi,\pi]$, which removes $2\pi$ slips at deep fades.
+
+\subsection{Filtering, Reference Subtraction and Dimensionality Reduction}
+A Hampel filter~\cite{hampel1974} (window of 7 samples, threshold of three scaled median absolute deviations) is
+applied over time to every amplitude and phase stream. Amplitudes are divided by their root-mean-square over
+subcarriers to remove automatic gain control. Each session starts with 60\,s of empty room; its per-subcarrier median
+amplitude is subtracted and its mean phase rotated out, so that the features describe the change caused by the
+person. Principal component analysis, fitted on the training data only, keeps 12 components per receiver. Fig.~\ref{fig:hampel}
+shows the effect on a real recording.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.72\textwidth]{H2_fig3_hampel.pdf}
+\caption{Real CSI from node 1 in session H2: amplitude of one subcarrier before and after the Hampel filter (top) and
+sanitized phase (bottom).}
+\label{fig:hampel}
+\end{figure}
+
+% =====================================================================================================
+\section{System Architecture and Edge Training}
+\subsection{Architecture}
+Fig.~\ref{fig:arch} shows the pipeline. An access point supplies 2.4\,GHz traffic; each receiver pings the access
+point at a fixed rate so that frames, and therefore CSI, arrive steadily. The receivers are ESP32-S3 Super Mini
+boards (dual-core Xtensa LX7, ceramic antenna, native USB). The ESP32-S3 was chosen because its CSI interface is
+well supported by the vendor toolchain and the board is small and inexpensive; other ESP32 variants, including the
+ESP32 and ESP32-C3, also expose CSI~\cite{hernandez2020}. Each board sends every CSI record over UDP to the server,
+which runs preprocessing, training, a model store, live inference, the language-model assistant and a web dashboard.
+
+\begin{figure}[!htb]
+\centering
+\resizebox{\textwidth}{!}{\begin{tikzpicture}[font=\footnotesize, node distance=4mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=8.5mm, inner sep=3pt, fill=white},
+  arr/.style={-{Latex[length=2mm]}, thick}]
+\node[box, fill=red!8] (ap) {Access point\\2.4\,GHz};
+\node[box, fill=blue!8, below=of ap] (esp) {ESP32-S3 Super Mini\\receivers (CSI)};
+\node[box, right=14mm of esp] (pre) {Hampel filter, phase\\sanitization, reference,\\PCA};
+\node[box, right=of pre] (train) {On-device training\\(LSTM, GRU, CNN, RF, \dots)};
+\node[box, below=of train] (store) {Model store};
+\node[box, below=of pre] (inf) {Live inference\\$(X,Y,Z)$};
+\node[box, below=of inf] (log) {Sensing history\\(SQLite)};
+\node[box, right=of log] (llm) {Language-model\\assistant (tools)};
+\node[box, fill=green!8, left=14mm of inf] (dash) {Web dashboard\\(Three.js)};
+\draw[arr] (ap) -- node[right]{Wi-Fi frames} (esp);
+\draw[arr] (esp) -- node[above]{UDP} (pre);
+\draw[arr] (pre) -- (train);
+\draw[arr] (train) -- (store);
+\draw[arr] (store) -- (inf);
+\draw[arr] (pre) -- (inf);
+\draw[arr] (inf) -- node[above]{WebSocket} (dash);
+\draw[arr] (inf) -- (log);
+\draw[arr] (log) -- (llm);
+\draw[arr] (llm.west) ++(0,-1mm) -| ([xshift=-4mm]dash.south);
+\begin{scope}[on background layer]
+\node[draw, dashed, rounded corners=4pt, fill=gray!6, inner sep=3mm, fit=(pre)(train)(store)(inf)(log)(llm),
+  label={[font=\footnotesize\bfseries]above:NVIDIA Jetson Orin Nano}] {};
+\end{scope}
+\end{tikzpicture}}
+\caption{System architecture. Everything inside the dashed region runs on the Jetson Orin Nano; the receivers and
+the dashboard browser are outside it.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Training and Live Inference}
+A calibration session is recorded with a hands-free recorder: after 60\,s of empty room it announces each marked
+point, gives the person 10\,s to walk there and records 28\,s while the person stands or sits still, printing the
+frame rate of every receiver after each point (Fig.~\ref{fig:rec}). Frames are aligned on a common 50\,Hz grid; gaps up
+to 1\,s are filled by holding the last frame. Windows of 2\,s (100 samples, stride 1\,s) are labelled with the
+position of the point. The sequence models (LSTM and GRU with two layers of 128 units, a three-layer 1D-CNN) are
+trained with Adam (learning rate 0.001, batch 64, at most 60 epochs, early stopping after 8 epochs on a 10\,\%
+validation split); the MLP, random forest~\cite{breiman2001} and $k$-NN ($k=5$) use summary statistics of each
+window. For live use, the chosen model is trained from the dashboard on the recorded sessions and then predicts
+$(X,Y,Z)$ every 0.5\,s from the last 2\,s of CSI.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.42\textwidth]{rec_console_H3.png}
+\caption{Hands-free calibration recorder at the end of session H3: each line reports the point, and after the 28\,s dwell
+the frames received so far and the frame rate of each receiver.}
+\label{fig:rec}
+\end{figure}
+
+\subsection{Language-Model Assistant}
+The server logs occupancy, motion state, zone and node health once per second. A user can ask, for example, ``how
+long was the room occupied this morning?''. The language model (Qwen2.5-3B-Instruct, 4-bit quantized, run with
+llama.cpp on the Orin) does not answer from memory: constrained by a JSON grammar, it selects one of ten query tools
+and a time range; the tool computes the answer from the log, and a verifier rejects any number in the reply that the
+tool did not return. Questions outside the log's scope are refused. A deterministic rule-based parser serves as the
+baseline and as a fallback.
+
+% =====================================================================================================
+\section{Experimental Setup}
+Two environments were used (Table~\ref{tab:setup}, Fig.~\ref{fig:layout}). In the hall, a 4\,$\times$\,4\,m area
+was marked in an 11.5\,$\times$\,8.5\,$\times$\,3.4\,m hall and the receivers streamed to the Jetson Orin Nano. In
+the room (3.2\,$\times$\,3.2\,m), the receivers streamed to a laptop. In both, the access point was an iPhone
+personal hotspot (2.4\,GHz, compatibility mode), fixed in one corner, and two ESP32-S3 receivers were placed in
+diagonal corners at 1.0\,m height. $Z$ is the chest height of the posture: 1.30\,m standing and 0.90\,m sitting.
+Only one person, an author who consented, was in the area during recording. Sessions H2 and H3 were recorded
+separately on the same day with the same placement and the same 30-point grid. A first room session (H1) was measured from a
+different reference corner; its labels are not comparable with H2 and H3, so it is used only within itself.
+
+\begin{table}[!htb]
+\caption{Experimental setup.}
+\label{tab:setup}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.7cm}p{4.2cm}p{4.6cm}@{}}
+\toprule
+ & Hall (S1) & Room (H1--H3) \\
+\midrule
+Area & 4\,$\times$\,4\,m inside 11.5\,$\times$\,8.5\,$\times$\,3.4\,m hall & 3.2\,$\times$\,3.2\,m room, 3.0\,m, plastered walls; bed, desk, wardrobe \\
+Receivers & 2 ESP32-S3 at (0.3, 0.3, 1.0), (3.7, 3.7, 1.0)\,m & 2 ESP32-S3 at (0.2, 0.2, 1.0), (3.0, 3.0, 1.0)\,m \\
+Access point & iPhone hotspot at (0.3, 3.7, 1.5)\,m & iPhone hotspot at (3.0, 0.2, 1.5)\,m \\
+Server & Jetson Orin Nano (JetPack 6, CUDA 12.6) & laptop (x86 CPU) \\
+Frame rate (median) & 14 and 44 frames/s & 60--96 frames/s \\
+Grid & 24 points (16 stand, 8 sit), 0.8\,m pitch & H2, H3: 30 points (25 stand, 5 sit), 0.6\,m pitch; H1: 12 points \\
+Dwell, reference & 28\,s per point; 60\,s empty room & 28\,s per point; 60\,s empty room \\
+Dates & 7 Dec 2026 & H1: 7 Dec, H2: 8 Dec, H3: 8 Dec \\
+Volunteer & 1 (author), 167\,cm & same \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[height=4.2cm]{H2_fig4_layout.pdf}\hspace{6mm}
+\includegraphics[height=4.2cm]{setup_photo.jpg}
+\caption{Room setup: layout to scale with receivers, access point and the 30-point grid (left) and photograph
+(right, taken from the access-point corner).}
+\label{fig:layout}
+\end{figure}
+
+\textbf{Metrics.} For a test window with true position $\mathbf{p}$ and estimate $\hat{\mathbf{p}}$, the 3D error is
+$e=\|\hat{\mathbf{p}}-\mathbf{p}\|_2$. Tables report the median and the 90th percentile (P90) of $e$ over all test
+windows, the median absolute error of $Z$, and the 95\,\% confidence interval of the median from a block bootstrap
+that resamples whole dwell points (1000 resamples), because windows from the same point are correlated. Training time
+is the wall-clock time of one fit; inference time is the median time to predict one window. The centre baseline
+always predicts the mean training position; the constant-height predictor keeps a model's $X$/$Y$ and replaces $Z$
+with the mean training height.
+
+\textbf{Splits.} \emph{Within session}: the first 60\,\% of each dwell trains and the last 40\,\% tests, with 3\,s
+discarded between them. \emph{Unseen positions}: every fifth grid point (in sorted order) is removed from training and only those
+points are tested. \emph{Cross session}: train on one session, test on another recorded on a different day.
+
+% =====================================================================================================
+\section{Results}
+\subsection{Within-Session Localization and Model Comparison}
+Table~\ref{tab:models} compares all models on identical features. In the hall (88 training and 47 test windows) the
+1D-CNN reached a median 3D error of 0.61\,m against 1.04\,m for the centre baseline; in the room (H2, 479 training and 240 test windows) the LSTM reached 0.44\,m against 1.20\,m, with the random forest
+and the 1D-CNN within the confidence interval. A second room session (H3, same split) gave 0.32\,m for the GRU and 0.33--0.35\,m for k-NN, 1D-CNN and LSTM. The confidence
+intervals are wide because the test sets contain only 24--30 dwell points. Fig.~\ref{fig:cdf} shows the error
+distributions.
+
+\begin{table}[!htb]
+\caption{Within-session localization error (m) on real recordings: median 3D error with 95\,\% block-bootstrap
+interval, 90th percentile and median $|Z|$ error.}
+\label{tab:models}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Hall S1} & & \multicolumn{3}{c}{Room H2} \\
+\cmidrule{2-4}\cmidrule{6-8}
+Model & Median & P90 & $Z$ & & Median & P90 & $Z$ \\
+\midrule
+LSTM & 0.85\,$\pm$\,0.33 & 1.56 & 0.11 & & \textbf{0.44}\,$\pm$\,0.06 & 1.02 & 0.01 \\
+GRU & 0.97\,$\pm$\,0.27 & 1.48 & 0.14 & & 0.64\,$\pm$\,0.11 & 1.19 & 0.06 \\
+1D-CNN & \textbf{0.61}\,$\pm$\,0.22 & 1.73 & 0.17 & & 0.48\,$\pm$\,0.09 & 1.05 & 0.02 \\
+MLP & 0.89\,$\pm$\,0.23 & 1.83 & 0.34 & & 0.61\,$\pm$\,0.09 & 1.22 & 0.15 \\
+Random forest & 0.69\,$\pm$\,0.39 & 1.44 & 0.17 & & 0.48\,$\pm$\,0.09 & \textbf{0.97} & 0.05 \\
+$k$-NN ($k=5$) & 0.67\,$\pm$\,0.25 & 1.69 & 0.15 & & 0.49\,$\pm$\,0.09 & 1.11 & 0.00 \\
+Centre baseline & 1.04\,$\pm$\,0.33 & 1.73 & 0.14 & & 1.20\,$\pm$\,0.23 & 1.70 & 0.07 \\
+LSTM $X/Y$ + constant $Z$ & 0.85\,$\pm$\,0.33 & 1.56 & 0.14 & & 0.43\,$\pm$\,0.06 & 1.02 & 0.07 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.42\textwidth]{S1_fig6_cdf.pdf}\hspace{6mm}
+\includegraphics[width=0.42\textwidth]{H2_fig6_cdf.pdf}
+\caption{Cumulative distribution of the 3D error for all models, within session: hall S1 (left) and room H2 (right).}
+\label{fig:cdf}
+\end{figure}
+
+\textbf{Height.} With both receivers at 1.0\,m, $Z$ is weakly observable. The median $|Z|$ error of the LSTM
+(0.11\,m in the hall) is close to the 0.14\,m of the constant-height predictor, and replacing the predicted $Z$ by a
+constant leaves the 3D error unchanged (Table~\ref{tab:models}), so the system distinguishes standing
+from sitting only marginally better than guessing the average height; the 3D errors are dominated by $X$ and $Y$
+(hall: 0.57\,m in $X$, 0.36\,m in $Y$; room H2: 0.30\,m and 0.19\,m). In H2 only 5 of 30 points were
+seated, so its small $Z$ errors mostly reflect the dominant standing height.
+
+\subsection{Unseen Positions and Another Day}
+Table~\ref{tab:cross} reports the harder tests. At grid points never seen in training the error grows to
+0.86\,m for the random forest and 1.19\,m for the LSTM, against 1.89\,m for the centre baseline. In H2 the held-out
+points happen to form the whole row nearest the receiver--access-point wall ($y=0.4$\,m), so this is an
+extrapolation test: the models move towards the unseen row but not all the way. Across sessions the models were no better than the centre baseline: 1.10\,m (k-NN) for H2$\rightarrow$H3 and 1.42\,m (random forest) for H3$\rightarrow$H2, against 1.20\,m, although each session alone gave 0.32--0.44\,m: the CSI fingerprint of a position changed between two recordings. 
+
+\begin{table}[!htb]
+\caption{Unseen-position and cross-session results in the room (median 3D error with 95\,\% interval, P90, in m).}
+\label{tab:cross}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Test (train / test windows) & Best model & Median, P90 & Centre \\
+\midrule
+Unseen positions, H2 (384 / 48) & Random forest & 0.86\,$\pm$\,0.49, 1.83 & 1.89 \\
+H2 $\rightarrow$ H3 (809 / 809) & k-NN & 1.10\,$\pm$\,0.17, 1.82 & 1.20 \\
+H3 $\rightarrow$ H2 (809 / 809) & Random forest & 1.42\,$\pm$\,0.24, 2.11 & 1.20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training Cost on the Edge Device}
+Table~\ref{tab:cost} compares training on the Orin Nano with training on a laptop CPU for the same hall data and
+settings. The Orin was four to twenty times slower, yet every model trained in about a minute or less, which is
+acceptable for a calibration step performed once per room. Accuracy was the same on both devices within run-to-run
+variation. Inference on the Orin took 5--29\,ms per window, well within the 0.5\,s update interval.
+
+\begin{table}[!htb]
+\caption{Training and inference cost on the Jetson Orin Nano (GPU) and a laptop CPU, hall S1, identical data.}
+\label{tab:cost}
+\centering
+\footnotesize
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{Jetson Orin Nano} & \multicolumn{3}{c}{Laptop CPU (x86)} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Model & Train (s) & Infer (ms) & Median (m) & Train (s) & Infer (ms) & Median (m) \\
+\midrule
+LSTM & 65.1 & 29.2 & 0.86 & 16.0 & 1.7 & 0.85 \\
+GRU & 27.6 & 26.2 & 0.95 & 2.7 & 3.4 & 0.97 \\
+1D-CNN & 14.2 & 4.7 & 0.61 & 0.7 & 0.2 & 0.61 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Language-Model Assistant}
+The assistant was evaluated on a bank of 87 questions (79 answerable, 8 out of scope) over a synthetic 24-hour
+history with a fixed seed, so that each question has one exact answer. The rule-based parser answered 81.0\,\% of the
+answerable questions correctly, refused 87.5\,\% of the out-of-scope ones and never produced an unsupported number
+(median latency 21\,ms). The same bank and scoring are released so that the language-model path can be measured; its
+quantitative evaluation on the Orin is left for future work. Because the answers are
+computed by the tools, their accuracy depends on the tool selection, not on the model's arithmetic.
+
+\subsection{Live Operation}
+Fig.~\ref{fig:dash} shows the dashboard driven by a model trained on the room sessions. Presence and the distinction
+between moving and still were reliable during the tests; the live position followed the person towards a receiver
+but stayed biased towards the centre of the area, as the error distributions predict.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.72\textwidth]{dashboard.png}
+\caption{Live dashboard in the room with the position model loaded (top right): 3D view with both receivers and the access point, estimated position, occupancy state and zone probabilities.}
+\label{fig:dash}
+\end{figure}
+
+\section{Comparison with Recent Studies}
+Table~\ref{tab:studies} compares scope, not accuracy, since metrics, hardware and protocols differ. The
+contribution is on-device training, three output coordinates and a grounded assistant on low-cost hardware.
+
+\begin{table}[!htb]
+\caption{Scope comparison with recent studies (results as each study defines them).}
+\label{tab:studies}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{1.1cm}p{3.6cm}p{3.1cm}p{3.9cm}@{}}
+\toprule
+Study & Platform & Task & Reported result \\
+\midrule
+\cite{macedo2025} & ESP32 receivers, random forest & 2D grid cell & 82.12\,\% over 43 cells \\
+\cite{kim2026} & ESP32, lightweight CNN & Activity, zone & 95.8\,\% / 98.5\,\% \\
+\cite{yin2025} & Three ESP32-S3 sensors & 3D UAV localization & 0.2629\,m error \\
+\cite{yan2024} & Multi-antenna receivers, Transformer & Multi-person 3D pose & joint errors in cm \\
+\cite{maashi2024} & Intel 5300, residual attention CNN & 2D person localization & 0.35\,m average \\
+This work & 2 ESP32-S3 + Jetson Orin Nano, on-device training & 3D person position, assistant & 0.32--0.61\,m within session; $\approx$ baseline across sessions \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Limitations}
+\textbf{Two receivers.} The access point allowed only three clients, so two receivers were used. With two links,
+positions on the same ellipses around a link are hard to separate, and the models regress towards the centre.
+A third and fourth receiver, which the software supports, are the first improvement to make.
+
+\textbf{Height.} With receivers at one height, $Z$ is barely better than a constant; receivers at two heights are
+needed before falls or postures can be inferred.
+
+\textbf{Generalization.} A model calibrated in one session did not transfer to a second session in the same room, so the system currently needs a calibration session each time the setup is disturbed. Recalibration with a short session,
+or transfer learning~\cite{wang2025survey}, is needed when the room changes.
+
+\textbf{Scope.} One person was present; two-person separation, vital signs and through-wall operation are not
+claimed.
+
+\section{Conclusion}
+A low-cost pipeline was built in which ESP32-S3 receivers feed a Jetson Orin Nano that preprocesses CSI, trains
+room-specific position models within about a minute and serves live estimates and a grounded language-model
+assistant. On real recordings with two receivers, the best model reduced the error of a room-centre guess by 41--73\,\%
+within a session, height was only marginally better than a
+constant, and models did not transfer between sessions. More receivers at two heights and longer calibration across days are the
+next steps.
+
+\section*{Statements}
+\textbf{Ethics.} Only the authors were recorded, with their informed consent. No images, audio or personal
+identifiers are captured; CSI is processed and stored locally.
+
+\textbf{Data and code availability.} The recordings (S1, H1--H3), evaluation scripts, predictions and the firmware
+are available at \url{https://github.com/Anurag123rk/Wavesense3D-AI}.
+
+\textbf{Use of AI tools.} An AI assistant was used to help with code and language editing. The authors designed the
+study, collected all data, verified all results and take full responsibility for the content.
+
+\begin{credits}
+\subsubsection{\ackname} The authors thank the Department of Electronics and Communication Engineering, Acharya
+Institute of Technology, for its support.
+\subsubsection{\discintname} The authors have no competing interests to declare.
+\end{credits}
+
+\begin{thebibliography}{10}
+\bibitem{wang2025survey} Wang, F., et al.: A survey on Wi-Fi sensing generalizability: taxonomy, techniques,
+datasets, and future research prospects. arXiv preprint arXiv:2503.08008 (2025)
+\bibitem{hernandez2020} Hernandez, S.M., Bulut, E.: Lightweight and standalone IoT based WiFi sensing for active
+repositioning and mobility. In: 2020 IEEE 21st International Symposium on ``A World of Wireless, Mobile and Multimedia
+Networks'' (WoWMoM), pp. 277--286. IEEE (2020)
+\bibitem{macedo2025} Macedo, D., Loureiro, M., Martins, \'O.G., Sousa, J.C., Belo, D., Gomes, M.: From CSI to
+coordinates: an IoT-driven testbed for individual indoor localization. Future Internet \textbf{17}(9), 395 (2025)
+\bibitem{kim2026} Kim, T.: CSI-Chain: a complete end-to-end framework for WiFi CSI sensing. KSII Transactions on
+Internet and Information Systems \textbf{20}(3), 1262--1279 (2026)
+\bibitem{yin2025} Yin, C., et al.: CiUAV: scalable device-free indoor UAV localization via multiobjective optimized
+network using channel state information. IEEE Internet of Things Journal \textbf{13}(8), 15297--15307 (2026)
+\bibitem{kocheta2025} Kocheta, P., Bhatia, N.S., Obraczka, K.: PulseFi: a low cost robust machine learning system for
+accurate cardiopulmonary and apnea monitoring using channel state information. arXiv preprint arXiv:2510.24744 (2025)
+\bibitem{strohmayer2023} Strohmayer, J., Kampel, M.: WiFi CSI-based long-range through-wall human activity
+recognition with the ESP32. In: Computer Vision Systems, ICVS 2023. LNCS, vol. 14253, pp. 41--50. Springer, Cham
+(2023)
+\bibitem{yan2024} Yan, K., Wang, F., Qian, B., Ding, H., Han, J., Wei, X.: Person-in-WiFi 3D: end-to-end multi-person
+3D pose estimation with Wi-Fi. In: Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition
+(CVPR), pp. 969--978 (2024)
+\bibitem{wang2021wimose} Wang, Y., Guo, L., Lu, Z., Wen, X., Zhou, S., Meng, W.: From point to space: 3D moving human
+pose estimation using commodity WiFi. IEEE Communications Letters \textbf{25}(7), 2235--2239 (2021)
+\bibitem{hochreiter1997} Hochreiter, S., Schmidhuber, J.: Long short-term memory. Neural Computation \textbf{9}(8),
+1735--1780 (1997)
+\bibitem{cho2014} Cho, K., et al.: Learning phrase representations using RNN encoder--decoder for statistical machine
+translation. In: Proceedings of the Conference on Empirical Methods in Natural Language Processing (EMNLP),
+pp. 1724--1734 (2014)
+\bibitem{maashi2024} Maashi, M., Al Mazroa, A., Alotaibi, S.D., Alshuhail, A., Saeed, M.K., Salama, A.S.: A novel
+device-free Wi-Fi indoor localization using a convolutional neural network based on residual attention. PeerJ
+Computer Science \textbf{10}, e2471 (2024)
+\bibitem{he2024} He, Z., Deng, K., Gong, J., Zhou, Y., Wang, D.: Nuclear norm-based transfer learning for
+instantaneous multi-person indoor localization. IEEE Transactions on Consumer Electronics \textbf{70}(4),
+6700--6712 (2024)
+\bibitem{rizk2025} Rizk, H., Elmogy, A., Rihan, M., Yamaguchi, H.: MultiSenseX: a sustainable solution for
+multi-human activity recognition and localization in smart environments. AI \textbf{6}(1), 6 (2025)
+\bibitem{schick2023} Schick, T., et al.: Toolformer: language models can teach themselves to use tools. In: Advances
+in Neural Information Processing Systems 36 (NeurIPS 2023) (2023)
+\bibitem{qwen2025} Qwen Team: Qwen2.5 technical report. arXiv preprint arXiv:2412.15115 (2024)
+\bibitem{llamacpp} Gerganov, G., et al.: llama.cpp: LLM inference in C/C++. \url{https://github.com/ggml-org/llama.cpp},
+last accessed 2026/12/08
+\bibitem{sen2012} Sen, S., Radunovic, B., Choudhury, R.R., Minka, T.: You are facing the Mona Lisa: spot localization
+using PHY layer information. In: Proceedings of the 10th International Conference on Mobile Systems, Applications,
+and Services (MobiSys), pp. 183--196. ACM (2012)
+\bibitem{hampel1974} Hampel, F.R.: The influence curve and its role in robust estimation. Journal of the American
+Statistical Association \textbf{69}(346), 383--393 (1974)
+\bibitem{breiman2001} Breiman, L.: Random forests. Machine Learning \textbf{45}(1), 5--32 (2001)
+\end{thebibliography}
+\end{document}
