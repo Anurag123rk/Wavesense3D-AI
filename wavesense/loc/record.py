@@ -78,6 +78,9 @@ def main(argv=None):
     ap.add_argument("--rate", type=float, default=100.0)
     ap.add_argument("--empty", type=float, default=60.0, help="empty-room reference length (s)")
     ap.add_argument("--port", type=int, default=5005)
+    ap.add_argument("--auto", type=float, default=0,
+                    help="hands-free: N seconds to walk to each point instead of pressing Enter (e.g. 10)")
+    ap.add_argument("--auto-leave", type=float, default=20, help="with --auto: seconds to leave the room before the reference")
     ap.add_argument("--config", default=None)
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
@@ -88,11 +91,22 @@ def main(argv=None):
     print(f"Recording session {a.session}: {len(pts)} points, {a.dwell:.0f} s each. Ctrl-C to abort.")
     t0 = time.time()
     try:
-        input(f"Empty-room reference: everyone leave the room, then press Enter ({a.empty:.0f} s) ")
+        def wait(msg, secs):
+            """Enter (manual) or a spoken-style countdown (--auto N): nobody needs to touch the keyboard."""
+            if a.auto <= 0:
+                input(msg + "; press Enter when ready ")
+                return
+            print(msg, flush=True)
+            for k in range(int(secs), 0, -1):
+                print(f"   starting in {k:2d} s\a" if k <= 3 else f"   starting in {k:2d} s", end="\r", flush=True)
+                time.sleep(1)
+            print("   RECORDING - stay still          \a", flush=True)
+
+        wait(f"Empty-room reference: everyone leave the room ({a.empty:.0f} s)", a.auto_leave)
         s = time.time(); time.sleep(a.empty); empty = (s, time.time())
         print("   reference done\a")
         for i, p in enumerate(pts):
-            input(f"[{i+1}/{len(pts)}] go to ({p['x']}, {p['y']}) and {p['posture']}; press Enter when in place ")
+            wait(f"[{i+1}/{len(pts)}] go to ({p['x']}, {p['y']}) and {p['posture']}", a.auto)
             n0 = len(col.frames)
             s = time.time(); time.sleep(a.dwell); e = time.time()
             segs.append((s, e, float(p["x"]), float(p["y"]), float(p["z"]), POSTURES.index(p["posture"])))
