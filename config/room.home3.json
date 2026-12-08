@@ -1,0 +1,59 @@
+{
+  "room": {
+    "name": "Home room (3 nodes)",
+    "width": 3.2,
+    "depth": 3.2,
+    "height": 3.0
+  },
+  "router": {
+    "x": 3.0,
+    "y": 0.2,
+    "z": 1.5
+  },
+  "nodes": [
+    {
+      "id": 1,
+      "name": "NODE-1",
+      "x": 0.2,
+      "y": 0.2,
+      "z": 1.0
+    },
+    {
+      "id": 2,
+      "name": "NODE-2",
+      "x": 3.0,
+      "y": 3.0,
+      "z": 1.0
+    },
+    {
+      "id": 3,
+      "name": "NODE-3",
+      "x": 0.2,
+      "y": 3.0,
+      "z": 1.0
+    }
+  ],
+  "zones": {
+    "rows": 2,
+    "cols": 2
+  },
+  "window_s": 1.0,
+  "model": "auto",
+  "room_glb": null,
+  "autotrain": {
+    "enabled": true,
+    "epochs": 60,
+    "mix_synthetic": true
+  },
+  "max_people": 3,
+  "assistant": {
+    "backend": "auto",
+    "model_path": "models/llm/qwen2.5-3b-instruct-q4_k_m.gguf",
+    "base_url": "http://127.0.0.1:11434/v1",
+    "model": "qwen2.5:3b",
+    "threads": null,
+    "grammar": true,
+    "write": false,
+    "retention_days": 30
+  }
+}
