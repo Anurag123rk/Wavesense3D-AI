@@ -467,6 +467,7 @@ class Engine:
                 if self.loc_pred is not None:
                     W, D = self.cfg["room"]["width"], self.cfg["room"]["depth"]
                     xy = np.clip([self.loc_pred[0] / W, self.loc_pred[1] / D], 0.0, 1.0)
+                    zp = self._zones_from_xy(self.loc_pred[0], self.loc_pred[1], W, D)
                     engine_kind = "localization"
             a = min(1.0, dt / 0.35)
             self.act_probs = (1 - a) * self.act_probs + a * probs
@@ -543,6 +544,21 @@ class Engine:
                 best = v
         if best is not None:
             self.vitals = best
+
+    def _zones_from_xy(self, x: float, y: float, W: float, D: float, sigma: float = 0.4) -> np.ndarray:
+        """Zone probabilities from the trained position model: a Gaussian (sigma in m, about the model's
+        error) around the estimate, integrated per zone cell on a fine grid."""
+        z = self.cfg["zones"]
+        rows, cols = int(z["rows"]), int(z["cols"])
+        gx = (np.arange(40) + 0.5) / 40 * W
+        gy = (np.arange(40) + 0.5) / 40 * D
+        X, Y = np.meshgrid(gx, gy)
+        w = np.exp(-((X - x) ** 2 + (Y - y) ** 2) / (2 * sigma ** 2))
+        ci = np.minimum(cols - 1, (X / W * cols).astype(int))
+        ri = np.minimum(rows - 1, (Y / D * rows).astype(int))
+        p = np.bincount((ri * cols + ci).ravel(), weights=w.ravel(), minlength=rows * cols)
+        s = p.sum()
+        return p / s if s > 0 else np.full(rows * cols, 1.0 / (rows * cols))
 
     def _joint_counts(self, activity: str):
         """Most likely (moving, still) pair with 1 <= total <= max_people, consistent with activity."""
