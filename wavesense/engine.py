@@ -482,7 +482,9 @@ class Engine:
                 self.log("room is empty")
                 self.trail.clear()
             if zp is not None:
-                self.zone_probs = zp if self.zone_probs is None else (1 - a) * self.zone_probs + a * zp
+                zp = np.asarray(zp, dtype=np.float64)
+                same = self.zone_probs is not None and np.shape(self.zone_probs) == zp.shape
+                self.zone_probs = (1 - a) * self.zone_probs + a * zp if same else zp
             if self.presence and xy is not None:
                 W, D = self.cfg["room"]["width"], self.cfg["room"]["depth"]
                 target = np.array([xy[0] * W, xy[1] * D])
