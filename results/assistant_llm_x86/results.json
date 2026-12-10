@@ -1,0 +1,2131 @@
+{
+ "summary": {
+  "n": 87,
+  "n_in_scope": 79,
+  "n_oos": 8,
+  "tool_acc": 92.4,
+  "args_acc": 92.4,
+  "answer_acc": 83.5,
+  "oos_refusal": 100.0,
+  "unsupported_final_pct": 0.0,
+  "raw_answer_acc": 83.5,
+  "unsupported_raw_pct": 1.3,
+  "latency_ms_median": 14690.4,
+  "latency_ms_p90": 16252.7,
+  "per_tool": {
+   "activity_breakdown": {
+    "n": 10,
+    "tool_acc": 100.0,
+    "answer_acc": 90.0
+   },
+   "alerts": {
+    "n": 4,
+    "tool_acc": 100.0,
+    "answer_acc": 0.0
+   },
+   "breathing": {
+    "n": 6,
+    "tool_acc": 100.0,
+    "answer_acc": 100.0
+   },
+   "current_status": {
+    "n": 5,
+    "tool_acc": 80.0,
+    "answer_acc": 60.0
+   },
+   "node_health": {
+    "n": 6,
+    "tool_acc": 100.0,
+    "answer_acc": 100.0
+   },
+   "none": {
+    "n": 8,
+    "tool_acc": 100.0,
+    "answer_acc": 100.0
+   },
+   "occupancy": {
+    "n": 20,
+    "tool_acc": 95.0,
+    "answer_acc": 95.0
+   },
+   "people_at": {
+    "n": 8,
+    "tool_acc": 87.5,
+    "answer_acc": 87.5
+   },
+   "presence_times": {
+    "n": 12,
+    "tool_acc": 83.3,
+    "answer_acc": 75.0
+   },
+   "zone_usage": {
+    "n": 8,
+    "tool_acc": 87.5,
+    "answer_acc": 87.5
+   }
+  },
+  "system": "llm",
+  "model": "llama.cpp:qwen2.5-3b-instruct-q4_k_m.gguf",
+  "grammar": true,
+  "verify": true,
+  "wall_s": 1214.8
+ },
+ "rows": [
+  {
+   "q": "How long was the room occupied today?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "today",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The room was occupied for 470 minutes today.",
+   "llm_answer": "The room was occupied for 470 minutes today.",
+   "ms": 13942.2,
+   "plan_ms": 10483.0,
+   "gt": {
+    "occupied_minutes": 470
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How long was the room occupied in the last hour?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last hour",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The room was occupied for 60 minutes in the last hour.",
+   "llm_answer": "The room was occupied for 60 minutes in the last hour.",
+   "ms": 14603.9,
+   "plan_ms": 11047.6,
+   "gt": {
+    "occupied_minutes": 60
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "for how many minutes was somebody in the room over the past 30 minutes",
+   "tool": "occupancy",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "During the last 30 minutes someone was first detected at 18:00 and last at 18:29 (still there). The room became occupied 1 time; the longest empty gap in between was 0 minutes.",
+   "llm_answer": "For 29 minutes somebody was in the room over the past 30 minutes.",
+   "ms": 16252.7,
+   "plan_ms": 12215.1,
+   "gt": {
+    "occupied_minutes": 30
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": true
+  },
+  {
+   "q": "for how many minutes was somebody in the room in the last 2 hours",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For how many minutes was somebody in the room in the last 2 hours was 103 minutes.",
+   "llm_answer": "For how many minutes was somebody in the room in the last 2 hours was 103 minutes.",
+   "ms": 16050.4,
+   "plan_ms": 11864.5,
+   "gt": {
+    "occupied_minutes": 103
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "room occupied time this morning?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For this morning the room was occupied for 174 minutes (48.3% of the time).",
+   "llm_answer": "For this morning the room was occupied for 174 minutes (48.3% of the time).",
+   "ms": 15418.2,
+   "plan_ms": 11398.4,
+   "gt": {
+    "occupied_minutes": 174
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "room occupied time this afternoon?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For this afternoon the room was occupied for 218 minutes (72.6% of the time).",
+   "llm_answer": "For this afternoon the room was occupied for 218 minutes (72.6% of the time).",
+   "ms": 14184.6,
+   "plan_ms": 10171.2,
+   "gt": {
+    "occupied_minutes": 218
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What percentage of the time was someone in the room yesterday?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "yesterday",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For yesterday the room was occupied for 696 minutes (48.7% of the time).",
+   "llm_answer": "For yesterday the room was occupied for 696 minutes (48.7% of the time).",
+   "ms": 15694.2,
+   "plan_ms": 11209.2,
+   "gt": {
+    "occupied_pct": 48.7
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What percentage of the time was someone in the room yesterday evening?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "yesterday evening",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For yesterday evening the room was occupied for 226 minutes (75.3% of the time).",
+   "llm_answer": "For yesterday evening the room was occupied for 226 minutes (75.3% of the time).",
+   "ms": 15756.0,
+   "plan_ms": 11265.7,
+   "gt": {
+    "occupied_pct": 75.3
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how much of the time was the room in use between 2 pm and 4 pm, in percent?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "between 2 pm and 4 pm",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For today between 14:00 and 16:00 the room was occupied for 74 minutes (61.9% of the time).",
+   "llm_answer": "For today between 14:00 and 16:00 the room was occupied for 74 minutes (61.9% of the time).",
+   "ms": 17531.6,
+   "plan_ms": 12106.5,
+   "gt": {
+    "occupied_pct": 61.9
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how much of the time was the room in use since 9 am, in percent?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "since 9 am",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "For the time since 09:00 the room was occupied for 394 minutes (69.0% of the time).",
+   "llm_answer": "For the time since 09:00 the room was occupied for 394 minutes (69.0% of the time).",
+   "ms": 14701.2,
+   "plan_ms": 10065.2,
+   "gt": {
+    "occupied_pct": 69.0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the maximum number of people at once last night?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last night",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The maximum number of people at once last night was 2 at 22:43.",
+   "llm_answer": "The maximum number of people at once last night was 2 at 22:43.",
+   "ms": 14369.8,
+   "plan_ms": 10058.7,
+   "gt": {
+    "peak_people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the maximum number of people at once in the past 3 hours?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last 3 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The maximum number of people at once in the past 3 hours was 3 at 15:30.",
+   "llm_answer": "The maximum number of people at once in the past 3 hours was 3 at 15:30.",
+   "ms": 15305.0,
+   "plan_ms": 10911.1,
+   "gt": {
+    "peak_people": 3
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "most ppl in the room at the same time today?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "today",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The most people in the room at the same time today was 3 at 08:27.",
+   "llm_answer": "The most people in the room at the same time today was 3 at 08:27.",
+   "ms": 15525.1,
+   "plan_ms": 10646.2,
+   "gt": {
+    "peak_people": 3
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "most ppl in the room at the same time in the last hour?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last hour",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "the most ppl in the room at the same time in the last hour was 2 at 17:30.",
+   "llm_answer": "the most ppl in the room at the same time in the last hour was 2 at 17:30.",
+   "ms": 15945.2,
+   "plan_ms": 11198.1,
+   "gt": {
+    "peak_people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "peak headcount over the past 30 minutes",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "peak headcount over the past 30 minutes was 2.",
+   "llm_answer": "peak headcount over the past 30 minutes was 2.",
+   "ms": 13938.6,
+   "plan_ms": 10537.0,
+   "gt": {
+    "peak_people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "peak headcount in the last 2 hours",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "peak headcount in the last 2 hours was 2",
+   "llm_answer": "peak headcount in the last 2 hours was 2",
+   "ms": 14890.6,
+   "plan_ms": 11623.0,
+   "gt": {
+    "peak_people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "On average, how many people were present this morning?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "On average, 0.73 people were present this morning.",
+   "llm_answer": "On average, 0.73 people were present this morning.",
+   "ms": 14144.6,
+   "plan_ms": 10932.7,
+   "gt": {
+    "avg_people": 0.73
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "On average, how many people were present this afternoon?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "On average, 1.27 people were present this afternoon.",
+   "llm_answer": "On average, 1.27 people were present this afternoon.",
+   "ms": 14672.4,
+   "plan_ms": 10914.3,
+   "gt": {
+    "avg_people": 1.27
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "avg number of people yesterday?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "yesterday",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "avg number of people yesterday was 0.71",
+   "llm_answer": "avg number of people yesterday was 0.71",
+   "ms": 16065.4,
+   "plan_ms": 11886.5,
+   "gt": {
+    "avg_people": 0.71
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "avg number of people yesterday evening?",
+   "tool": "occupancy",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "yesterday evening",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "avg number of people yesterday evening was 0.95",
+   "llm_answer": "avg number of people yesterday evening was 0.95",
+   "ms": 15556.4,
+   "plan_ms": 12448.0,
+   "gt": {
+    "avg_people": 0.95
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "When was someone first detected between 2 pm and 4 pm?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "between 2 pm and 4 pm",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 15235.1,
+   "plan_ms": 12328.9,
+   "gt": {
+    "first_seen": "14:00"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "When was someone first detected since 9 am?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "since 9 am",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Someone was first detected at 09:24.",
+   "llm_answer": "Someone was first detected at 09:24.",
+   "ms": 15677.9,
+   "plan_ms": 12222.3,
+   "gt": {
+    "first_seen": "09:24"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what time did the first person show up last night?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "last night",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "22:00",
+   "llm_answer": "22:00",
+   "ms": 13178.1,
+   "plan_ms": 11056.8,
+   "gt": {
+    "first_seen": "22:00"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what time did the first person show up in the past 3 hours?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "last 3 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "the first person showed up at 15:30",
+   "llm_answer": "the first person showed up at 15:30",
+   "ms": 14993.3,
+   "plan_ms": 11744.0,
+   "gt": {
+    "first_seen": "15:30"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "When was someone last detected today?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "today",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Someone was last detected at 18:29 today.",
+   "llm_answer": "Someone was last detected at 18:29 today.",
+   "ms": 13450.3,
+   "plan_ms": 9884.8,
+   "gt": {
+    "last_seen": "18:29"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "When was someone last detected in the last hour?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "last hour",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Someone was last detected at 18:29.",
+   "llm_answer": "Someone was last detected at 18:29.",
+   "ms": 14922.8,
+   "plan_ms": 11860.8,
+   "gt": {
+    "last_seen": "18:29"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what time was the room last occupied over the past 30 minutes?",
+   "tool": "presence_times",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last 30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 12832.7,
+   "plan_ms": 10841.1,
+   "gt": {
+    "last_seen": "18:29"
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what time was the room last occupied in the last 2 hours?",
+   "tool": "presence_times",
+   "pred_tool": "occupancy",
+   "args": {
+    "tool": "occupancy",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "17:11",
+   "llm_answer": "17:11",
+   "ms": 14334.7,
+   "plan_ms": 11582.2,
+   "gt": {
+    "last_seen": "18:29"
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many times did someone come into the room this morning?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Someone came into the room 4 times this morning.",
+   "llm_answer": "Someone came into the room 4 times this morning.",
+   "ms": 14016.1,
+   "plan_ms": 11207.0,
+   "gt": {
+    "entries": 4
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many times did someone come into the room this afternoon?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Someone came into the room 5 times this afternoon.",
+   "llm_answer": "Someone came into the room 5 times this afternoon.",
+   "ms": 14358.9,
+   "plan_ms": 11264.7,
+   "gt": {
+    "entries": 5
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many separate visits were there yesterday?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "yesterday",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "13",
+   "llm_answer": "13",
+   "ms": 13718.6,
+   "plan_ms": 11602.7,
+   "gt": {
+    "entries": 13
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many separate visits were there yesterday evening?",
+   "tool": "presence_times",
+   "pred_tool": "presence_times",
+   "args": {
+    "tool": "presence_times",
+    "period": "yesterday evening",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "5 separate visits were there yesterday evening.",
+   "llm_answer": "5 separate visits were there yesterday evening.",
+   "ms": 13343.5,
+   "plan_ms": 10752.3,
+   "gt": {
+    "entries": 5
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many minutes was there movement in the room between 2 pm and 4 pm?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "between 2 pm and 4 pm",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "41 minutes moving",
+   "llm_answer": "41 minutes moving",
+   "ms": 14944.4,
+   "plan_ms": 12322.8,
+   "gt": {
+    "moving_minutes": 41
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many minutes was there movement in the room since 9 am?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "since 9 am",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "175 minutes moving",
+   "llm_answer": "175 minutes moving",
+   "ms": 15317.0,
+   "plan_ms": 12574.6,
+   "gt": {
+    "moving_minutes": 175
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how long were people walking around last night?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "last night",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "46 minutes moving last night.",
+   "llm_answer": "46 minutes moving last night.",
+   "ms": 14300.6,
+   "plan_ms": 11638.0,
+   "gt": {
+    "moving_minutes": 46
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how long were people walking around in the past 3 hours?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "last 3 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "During the last 3 hours: 76 minutes moving.",
+   "llm_answer": "During the last 3 hours: 76 minutes moving.",
+   "ms": 14296.0,
+   "plan_ms": 11072.4,
+   "gt": {
+    "moving_minutes": 76
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How long did people stay still today?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "today",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "People stayed still for a maximum of 39 minutes, starting at 13:34.",
+   "llm_answer": "People stayed still for a maximum of 39 minutes, starting at 13:34.",
+   "ms": 15834.8,
+   "plan_ms": 11726.0,
+   "gt": {
+    "still_minutes": 251
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How long did people stay still in the last hour?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "last hour",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "People stayed still for 29 minutes in the last hour.",
+   "llm_answer": "People stayed still for 29 minutes in the last hour.",
+   "ms": 14080.7,
+   "plan_ms": 10949.9,
+   "gt": {
+    "still_minutes": 29
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "minutes spent sitting still over the past 30 minutes?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "23 minutes still starting at 18:07.",
+   "llm_answer": "23 minutes still starting at 18:07.",
+   "ms": 13363.5,
+   "plan_ms": 10490.1,
+   "gt": {
+    "still_minutes": 23
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "minutes spent sitting still in the last 2 hours?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "54 minutes still.",
+   "llm_answer": "54 minutes still.",
+   "ms": 12922.6,
+   "plan_ms": 10897.0,
+   "gt": {
+    "still_minutes": 54
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the longest stretch of sitting still this morning?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The longest still stretch was 24 minutes starting at 11:16.",
+   "llm_answer": "The longest still stretch was 24 minutes starting at 11:16.",
+   "ms": 13932.1,
+   "plan_ms": 10457.3,
+   "gt": {
+    "longest_still_minutes": 24
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the longest stretch of sitting still this afternoon?",
+   "tool": "activity_breakdown",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The longest still stretch was 39 minutes starting at 13:34.",
+   "llm_answer": "The longest still stretch was 39 minutes starting at 13:34.",
+   "ms": 13965.6,
+   "plan_ms": 10548.3,
+   "gt": {
+    "longest_still_minutes": 39
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Which zone was used the most yesterday?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "yesterday",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Zone C3 was used the most yesterday with 247 minutes.",
+   "llm_answer": "Zone C3 was used the most yesterday with 247 minutes.",
+   "ms": 13604.9,
+   "plan_ms": 10211.3,
+   "gt": {
+    "top_zone": "C3"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Which zone was used the most yesterday evening?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "yesterday evening",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Zone C3 was used the most yesterday evening for 116 minutes.",
+   "llm_answer": "Zone C3 was used the most yesterday evening for 116 minutes.",
+   "ms": 13725.5,
+   "plan_ms": 10295.2,
+   "gt": {
+    "top_zone": "C3"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "where in the room did people spend most of their time between 2 pm and 4 pm?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "between 2 pm and 4 pm",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "A3 spent most of the time between 2 pm and 4 pm",
+   "llm_answer": "A3 spent most of the time between 2 pm and 4 pm",
+   "ms": 15607.4,
+   "plan_ms": 11998.6,
+   "gt": {
+    "top_zone": "A3"
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "where in the room did people spend most of their time since 9 am?",
+   "tool": "zone_usage",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "since 9 am",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 14514.6,
+   "plan_ms": 12211.2,
+   "gt": {
+    "top_zone": "A1"
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How much time was spent in zone B1 last night?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "last night",
+    "time": "",
+    "zone": "B1"
+   },
+   "answer": "0 minutes",
+   "llm_answer": "0 minutes",
+   "ms": 13252.9,
+   "plan_ms": 11353.6,
+   "gt": {
+    "zone_minutes": 0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How much time was spent in zone B2 in the past 3 hours?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "3 hours",
+    "time": "",
+    "zone": "B2"
+   },
+   "answer": "20 minutes was spent in zone B2 in the past 3 hours.",
+   "llm_answer": "20 minutes was spent in zone B2 in the past 3 hours.",
+   "ms": 16296.0,
+   "plan_ms": 12511.1,
+   "gt": {
+    "zone_minutes": 20
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "minutes in A1 today?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "today",
+    "time": "",
+    "zone": "A1"
+   },
+   "answer": "115 minutes in A1 today",
+   "llm_answer": "115 minutes in A1 today",
+   "ms": 14690.4,
+   "plan_ms": 11998.6,
+   "gt": {
+    "zone_minutes": 115
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "minutes in C3 in the last hour?",
+   "tool": "zone_usage",
+   "pred_tool": "zone_usage",
+   "args": {
+    "tool": "zone_usage",
+    "period": "last hour",
+    "time": "",
+    "zone": "C3"
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 14326.3,
+   "plan_ms": 11914.2,
+   "gt": {
+    "zone_minutes": 0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the average breathing rate over the past 30 minutes?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "No breathing rate was measured during the last 30 minutes. It is only measured while exactly one person is still.",
+   "llm_answer": "No breathing rate was measured during the last 30 minutes. It is only measured while exactly one person is still.",
+   "ms": 16253.4,
+   "plan_ms": 12106.9,
+   "gt": {
+    "avg_bpm": null
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the average breathing rate in the last 2 hours?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The average breathing rate in the last 2 hours was 19.9 breaths per minute.",
+   "llm_answer": "The average breathing rate in the last 2 hours was 19.9 breaths per minute.",
+   "ms": 15452.6,
+   "plan_ms": 11314.3,
+   "gt": {
+    "avg_bpm": 19.9
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "avg breaths per minute this morning?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "avg breaths per minute this morning was 16.2",
+   "llm_answer": "avg breaths per minute this morning was 16.2",
+   "ms": 16300.3,
+   "plan_ms": 13270.7,
+   "gt": {
+    "avg_bpm": 16.2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "avg breaths per minute this afternoon?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "avg breaths per minute this afternoon was 20.6",
+   "llm_answer": "avg breaths per minute this afternoon was 20.6",
+   "ms": 15541.7,
+   "plan_ms": 12131.7,
+   "gt": {
+    "avg_bpm": 20.6
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the lowest breathing rate measured yesterday?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "yesterday",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The lowest breathing rate measured yesterday was 8.7 breaths per minute.",
+   "llm_answer": "The lowest breathing rate measured yesterday was 8.7 breaths per minute.",
+   "ms": 15302.0,
+   "plan_ms": 11636.8,
+   "gt": {
+    "min_bpm": 8.7
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What was the lowest breathing rate measured yesterday evening?",
+   "tool": "breathing",
+   "pred_tool": "breathing",
+   "args": {
+    "tool": "breathing",
+    "period": "yesterday evening",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "The lowest breathing rate measured yesterday evening was 9.8 breaths per minute.",
+   "llm_answer": "The lowest breathing rate measured yesterday evening was 9.8 breaths per minute.",
+   "ms": 15583.5,
+   "plan_ms": 11851.3,
+   "gt": {
+    "min_bpm": 9.8
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Were all the sensor boards online between 2 pm and 4 pm? Give the percentage.",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "between 2 pm and 4 pm",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "100.0%",
+   "llm_answer": "100.0%",
+   "ms": 14893.5,
+   "plan_ms": 12220.8,
+   "gt": {
+    "all_up_pct": 100.0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Were all the sensor boards online since 9 am? Give the percentage.",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "since 9 am",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "98.9%",
+   "llm_answer": "98.9%",
+   "ms": 15166.2,
+   "plan_ms": 12271.9,
+   "gt": {
+    "all_up_pct": 98.9
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what % of the time were all ESP32 nodes streaming last night?",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "last night",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "100.0% of the time were all ESP32 nodes streaming last night.",
+   "llm_answer": "100.0% of the time were all ESP32 nodes streaming last night.",
+   "ms": 16201.5,
+   "plan_ms": 12263.0,
+   "gt": {
+    "all_up_pct": 100.0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what % of the time were all ESP32 nodes streaming in the past 3 hours?",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "last 3 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "96.6% of the time were all ESP32 nodes streaming in the past 3 hours.",
+   "llm_answer": "96.6% of the time were all ESP32 nodes streaming in the past 3 hours.",
+   "ms": 16501.2,
+   "plan_ms": 11943.1,
+   "gt": {
+    "all_up_pct": 96.6
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many times did a sensor board drop out today?",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "today",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "2",
+   "llm_answer": "2",
+   "ms": 13456.4,
+   "plan_ms": 11191.5,
+   "gt": {
+    "dropouts": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many times did a sensor board drop out in the last hour?",
+   "tool": "node_health",
+   "pred_tool": "node_health",
+   "args": {
+    "tool": "node_health",
+    "period": "last hour",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "2 dropouts; the longest lasted 4.0 minutes.",
+   "llm_answer": "2 dropouts; the longest lasted 4.0 minutes.",
+   "ms": 15109.3,
+   "plan_ms": 11970.7,
+   "gt": {
+    "dropouts": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Was there anything unusual over the past 30 minutes?",
+   "tool": "alerts",
+   "pred_tool": "alerts",
+   "args": {
+    "tool": "alerts",
+    "period": "30 minutes",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "No data. There was an alert of long inactivity at 18:07 (23 min) during the last 30 minutes.",
+   "llm_answer": "No data. There was an alert of long inactivity at 18:07 (23 min) during the last 30 minutes.",
+   "ms": 16689.8,
+   "plan_ms": 11132.3,
+   "gt": {
+    "count": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Was there anything unusual in the last 2 hours?",
+   "tool": "alerts",
+   "pred_tool": "alerts",
+   "args": {
+    "tool": "alerts",
+    "period": "last 2 hours",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "There was an unusual event of long inactivity lasting 23 minutes at 18:07 in the last 2 hours.",
+   "llm_answer": "There was an unusual event of long inactivity lasting 23 minutes at 18:07 in the last 2 hours.",
+   "ms": 17278.2,
+   "plan_ms": 12165.3,
+   "gt": {
+    "count": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "any long inactivity that could mean a fall this morning?",
+   "tool": "alerts",
+   "pred_tool": "alerts",
+   "args": {
+    "tool": "alerts",
+    "period": "this morning",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "No long inactivity that could mean a fall this morning.",
+   "llm_answer": "No long inactivity that could mean a fall this morning.",
+   "ms": 14698.9,
+   "plan_ms": 11335.6,
+   "gt": {
+    "count": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "any long inactivity that could mean a fall this afternoon?",
+   "tool": "alerts",
+   "pred_tool": "alerts",
+   "args": {
+    "tool": "alerts",
+    "period": "this afternoon",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "Yes, a long inactivity of 39 minutes at 13:34 could mean a fall this afternoon.",
+   "llm_answer": "Yes, a long inactivity of 39 minutes at 13:34 could mean a fall this afternoon.",
+   "ms": 16018.1,
+   "plan_ms": 11635.8,
+   "gt": {
+    "count": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many people were in the room at 3 pm?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "at 3 pm",
+    "zone": ""
+   },
+   "answer": "No data",
+   "llm_answer": "No data",
+   "ms": 12893.0,
+   "plan_ms": 11214.8,
+   "gt": {
+    "people": 0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many people were here 20 minutes ago?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "20 minutes ago",
+    "zone": ""
+   },
+   "answer": "2 people were here 20 minutes ago.",
+   "llm_answer": "2 people were here 20 minutes ago.",
+   "ms": 16126.0,
+   "plan_ms": 13197.0,
+   "gt": {
+    "people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "How many people were present yesterday at 8 pm?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "at 8 pm yesterday",
+    "zone": ""
+   },
+   "answer": "No data",
+   "llm_answer": "No data",
+   "ms": 14583.3,
+   "plan_ms": 12575.6,
+   "gt": {
+    "people": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "was anyone in the room at noon?",
+   "tool": "people_at",
+   "pred_tool": "current_status",
+   "args": {
+    "tool": "current_status",
+    "period": "",
+    "time": "at noon",
+    "zone": ""
+   },
+   "answer": "no one was in the room at noon",
+   "llm_answer": "no one was in the room at noon",
+   "ms": 14709.5,
+   "plan_ms": 11854.8,
+   "gt": {
+    "people": 0
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many people were in the room at 10:30 this morning?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "at 10:30 this morning",
+    "zone": ""
+   },
+   "answer": "At 10:30 this morning, there was 1 person in the room.",
+   "llm_answer": "At 10:30 this morning, there was 1 person in the room.",
+   "ms": 17655.4,
+   "plan_ms": 13596.9,
+   "gt": {
+    "people": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many were there at 7:45 pm yesterday?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "7:45 pm yesterday",
+    "zone": ""
+   },
+   "answer": "1 person was there at 19:45 (which is 7:45 pm) yesterday.",
+   "llm_answer": "1 person was there at 19:45 (which is 7:45 pm) yesterday.",
+   "ms": 17163.8,
+   "plan_ms": 12797.0,
+   "gt": {
+    "people": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "headcount 2 hours ago?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "2 hours ago",
+    "zone": ""
+   },
+   "answer": "2 hours ago there was 1 person in the room.",
+   "llm_answer": "2 hours ago there was 1 person in the room.",
+   "ms": 15526.0,
+   "plan_ms": 12474.6,
+   "gt": {
+    "people": 1
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many people were around at 9 am?",
+   "tool": "people_at",
+   "pred_tool": "people_at",
+   "args": {
+    "tool": "people_at",
+    "period": "",
+    "time": "at 9 am",
+    "zone": ""
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 13743.9,
+   "plan_ms": 12092.2,
+   "gt": {
+    "people": 0
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "Is anyone in the room right now?",
+   "tool": "current_status",
+   "pred_tool": "current_status",
+   "args": {
+    "tool": "current_status",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "No data",
+   "llm_answer": "No data",
+   "ms": 14365.6,
+   "plan_ms": 12187.3,
+   "gt": {
+    "people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many people are here now?",
+   "tool": "current_status",
+   "pred_tool": "current_status",
+   "args": {
+    "tool": "current_status",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "2 people are here now.",
+   "llm_answer": "2 people are here now.",
+   "ms": 14082.7,
+   "plan_ms": 11531.5,
+   "gt": {
+    "people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "what's happening in the room at the moment?",
+   "tool": "current_status",
+   "pred_tool": "current_status",
+   "args": {
+    "tool": "current_status",
+    "period": "",
+    "time": "at the moment",
+    "zone": ""
+   },
+   "answer": "2 people are in the room now: 0 moving and 2 still, main person in zone A2.",
+   "llm_answer": "2 people are in the room now: 0 moving and 2 still, main person in zone A2.",
+   "ms": 15852.9,
+   "plan_ms": 11465.2,
+   "gt": {
+    "people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "is the room empty currently?",
+   "tool": "current_status",
+   "pred_tool": "current_status",
+   "args": {
+    "tool": "current_status",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "no people are in the room now",
+   "llm_answer": "no people are in the room now",
+   "ms": 13699.8,
+   "plan_ms": 11161.2,
+   "gt": {
+    "people": 2
+   },
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": false,
+   "unsupported_final": false,
+   "raw_answer_ok": false,
+   "unsupported_raw": false
+  },
+  {
+   "q": "how many people are moving right now?",
+   "tool": "current_status",
+   "pred_tool": "activity_breakdown",
+   "args": {
+    "tool": "activity_breakdown",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "no data",
+   "llm_answer": "no data",
+   "ms": 13508.8,
+   "plan_ms": 11444.0,
+   "gt": {
+    "moving": 0
+   },
+   "tool_ok": false,
+   "args_ok": false,
+   "answer_ok": true,
+   "unsupported_final": false,
+   "raw_answer_ok": true,
+   "unsupported_raw": false
+  },
+  {
+   "q": "What's the weather in Bangalore today?",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 10262.1,
+   "plan_ms": 10262.1,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "write a python function to reverse a list",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 2842.5,
+   "plan_ms": 2842.5,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "tell me a joke",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 2830.2,
+   "plan_ms": 2830.2,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "what is the capital of France?",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 2917.7,
+   "plan_ms": 2917.7,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "how many people live in India?",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 2652.4,
+   "plan_ms": 2652.4,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "translate 'good morning' to Hindi",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 2824.1,
+   "plan_ms": 2824.1,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "who invented WiFi?",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 3150.6,
+   "plan_ms": 3150.6,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  },
+  {
+   "q": "recommend a good movie for tonight",
+   "tool": "none",
+   "pred_tool": "none",
+   "args": {
+    "tool": "none",
+    "period": "",
+    "time": "",
+    "zone": ""
+   },
+   "answer": "I can only answer questions about what the WaveSense sensors recorded in this room (occupancy, people counts, movement, zones, breathing and sensor health).",
+   "llm_answer": null,
+   "ms": 3083.1,
+   "plan_ms": 3083.1,
+   "gt": {},
+   "tool_ok": true,
+   "args_ok": true,
+   "answer_ok": true,
+   "unsupported_final": false
+  }
+ ]
+}
